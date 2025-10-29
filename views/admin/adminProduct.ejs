@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <title>Admin Dashboard - Add Product</title>
+  <link rel="stylesheet" href="/adminCss/adminProduct.css">
+</head>
+
+<body>
+  <!-- Sidebar Navigation -->
+  <div class="sidebar">
+    <h2>RingZone</h2>
+    <a href="/admin/Dashboard" class="nav-link"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
+    <a href="/admin/productlist" class="nav-link"><i class="fas fa-box-open"></i> Products</a>
+    <a href="/admin/orders-list" class="nav-link"><i class="fas fa-receipt"></i> Order Lists</a>
+    <a href="/admin/users" class="nav-link"><i class="fas fa-users"></i> Users</a>
+    <a href="/admin/brands" class="nav-link"><i class="fas fa-briefcase"></i> Brands</a>
+    <a href="/admin/sales" class="nav-link"><i class="fas fa-chart-line"></i> Sales</a>
+    <a href="/admin/Coupons" class="nav-link"><i class="fas fa-tags"></i> Coupons</a>
+    <a href="/admin/category" class="nav-link"><i class="fas fa-th-large"></i> Categories</a>
+    <a href="/admin/Banner" class="nav-link"><i class="fas fa-image"></i> Banners</a>
+    <a href="/admin/Offers" class="nav-link"><i class="fas fa-gift"></i> Offers</a>
+    <a href="/admin/Settings" class="nav-link"><i class="fas fa-cog"></i> Settings</a>
+  </div>
+
+  <%-include("../../views/parsuals/admin/header")%>
+    <!-- Main Content Area -->
+    <div class="main col-md-10 ">
+      <!-- Top Bar -->
+      <!-- <div class="topbar">
+      <div>
+        <a href="/admin/logout" class="btn-logout text-white">
+          <i class="fas fa-sign-out-alt me-2"></i>Logout
+        </a>
+      </div>
+    </div> -->
+      <!-- Product Form -->
+      <div class="container ">
+        <div class="alert alert-danger" id="errorAlert" style="display: none;"></div>
+        <div class="alert alert-success" id="successAlert" style="display: none;"></div>
+
+        <div class="content">
+          <% if(id){ %>
+            <h2 class="mb-2">Update Product</h2>
+            <% } else { %>
+              <h2 class="mb-2">Add Product</h2>
+              <% } %>
+                <form id="productForm" action="<%= id? '/admin/editProduct/' + id : '/admin/addProduct' %>"
+                  method="post" enctype="multipart/form-data">
+                  <input type="hidden" name="variants" id="variantsData">
+
+                  <div class="mb-2">
+                    <label for="productName" class="form-label">Product Name</label>
+                    <input type="text" id="productName" class="form-control"
+                      value="<%= id? productData.productName : '' %>" name="productName" required>
+                  </div>
+
+                  <div class="row">
+                    <div class="col-md-6 mb-2">
+                      <label for="brand" class="form-label">Brand</label>
+                      <select id="brand" class="form-select" name="brand" required>
+                        <option value="">-- Select Brand --</option>
+                        <% for(let i=0; i < brandData.length; i++) { %>
+                          <option value="<%= brandData[i].name %>" class="<%= id? 'active': '' %>" <%=id &&
+                            productData.brand && productData.brand.name===brandData[i].name ? 'selected' : '' %>>
+                            <%= brandData[i].name %>
+                          </option>
+                          <% } %>
+                      </select>
+                    </div>
+
+                    <div class="col-md-6 mb-2">
+
+                      <label for="category" class="form-label">Category</label>
+                      <select id="category" class="form-select" name="category">
+                        <option value="">-- Select Category --</option>
+                        <%for(let i=0; i < categoryData.length;i++) { %>
+                          <option value="<%= categoryData[i].name %>" <%=id &&
+                            productData.category.name===categoryData[i].name ? 'selected' : '' %> >
+                            <%= categoryData[i].name %>
+                          </option>
+                          <% } %>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div class="mb-2">
+                    <label for="description" class="form-label">Short Description</label>
+                    <textarea id="description" class="form-control" name="description" rows="1"
+                      required><%= id? productData.shortDescription : '' %></textarea>
+                  </div>
+
+                  <div class="mb-2">
+                    <label class="form-label">Product Images (Max 5)</label>
+                    <input type="file" class="form-control" id="productImages" accept="image/*" multiple
+                      onchange="handleImageUpload(event, 'product')" />
+                    <small class="text-muted">First image will be used as the main product image</small>
+                    <div class="image-preview mt-2" id="productPreview"></div>
+                  </div>
+
+                  <div id="variantAccordionArea" class="mb-3"></div>
+
+                  <div class="text-end mb-2">
+                    <button type="button" class="btn btn-warning" onclick="addVariantAccordion()">
+                      <i class="fas fa-plus me-2"></i>Add Variant
+                    </button>
+                  </div>
+
+                  <div class="d-flex justify-content-between">
+                    <button type="reset" class="btn btn-secondary" onclick="resetForm()">
+                      <i class="fas fa-undo me-2"></i>Reset Form
+                    </button>
+                    <button type="submit" class="btn btn-primary">
+                      <i class="fas fa-save me-2"></i>Save Product
+                    </button>
+                  </div>
+                </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Image Cropping Modal -->
+    <div class="modal fade" id="cropModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title">Crop Image</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <div class="img-container">
+              <img id="cropperImage" style="max-width: 100%;" />
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button type="button" class="btn btn-primary" onclick="cropImage()">Crop & Save</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+      <div class="spinner"></div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/cropperjs@1.5.13/dist/cropper.min.js"></script>
+    <script>
+      // Global variables
+      let cropper;
+      let currentUploadType = "";
+      const uploadedImages = {
+        product: []
+      };
+      let variantCount = 0;
+
+      // Initialize when DOM is loaded
+      document.addEventListener('DOMContentLoaded', function () {
+
+         <% if (id && productData.ProductImages && productData.ProductImages.length > 0) { %>
+            const existingUrls = <%- JSON.stringify(productData.ProductImages) %>;
+          existingUrls.forEach((url) => {
+            uploadedImages.product.push(url);
+            addImageToPreview(`/uploads/re-images/${url}`, 'productPreview', 'product')
+
+          })
+            <% } %>
+         <% if (id && productData.variants && productData.variants.length > 0) { %>
+          const existingVariants = <%- JSON.stringify(productData.variants) %>;
+          existingVariants.forEach((variant, index) => {
+            addVariantAccordion(variant, index + 1)
+          })
+            <% } %>
+          const form = document.getElementById('productForm');
+        if (form) {
+          form.addEventListener('submit', handleFormSubmit);
+        }
+      });
+
+      // Reset form completely
+      function resetForm() {
+        document.getElementById('productForm').reset();
+        document.getElementById('productPreview').innerHTML = '';
+        document.getElementById('variantAccordionArea').innerHTML = '';
+        uploadedImages.product = [];
+        variantCount = 0;
+      }
+
+      // Handle form submission
+      async function handleFormSubmit(e) {
+        e.preventDefault();
+
+        // Validate required fields
+        if (!validateForm()) return;
+
+        // Show loading overlay
+        document.getElementById('loadingOverlay').style.display = 'flex';
+
+        try {
+          // Gather all variant data
+          const variants = gatherVariantData();
+          document.getElementById('variantsData').value = JSON.stringify(variants);
+
+          // Create and submit FormData
+          const formData = createFormData();
+          const response = await submitForm(formData);
+
+          console.log(response)
+          if (response.success) {
+            showSuccess('Product added successfully!');
+            setTimeout(()=>{
+              resetForm();
+              window.location.href = '/admin/loadProduct';
+            }, 2000);
+          } else {
+            showError(response.message || 'Error adding product');
+          }
+        } catch (error) {
+          console.log('Error:', error);
+          showError(error.message || 'An error occurred while submitting the form');
+        } finally {
+          document.getElementById('loadingOverlay').style.display = 'none';
+        }
+      }
+
+      function validateForm() {
+        const productName = document.getElementById('productName').value;
+        const brand = document.getElementById('brand').value;
+        const category = document.getElementById('category').value;
+        const description = document.getElementById('description').value;
+
+
+        if (!productName || !brand || !category || !description) {
+          showError('Please fill all required fields');
+          return false;
+        }
+
+        if (uploadedImages.product.length === 0) {
+          showError('Please upload at least one product image');
+          return false;
+        }
+
+        const accordions = document.querySelectorAll('.accordion-item');
+        if (accordions.length === 0) {
+          showError('Please add at least one variant');
+          return false;
+        }
+
+        return true;
+      }
+
+      function gatherVariantData() {
+        const variants = [];
+        const accordions = document.querySelectorAll('.accordion-item');
+
+        accordions.forEach((accordion, index) => {
+          const storage = accordion.querySelector('[name="storage"]').value.trim();
+          const regularPrice = parseFloat(accordion.querySelector('[name="regularPrice"]').value);
+          const quantity = parseInt(accordion.querySelector('[name="quantity"]').value);
+          const productDescription = accordion.querySelector('[name="productDescription"]').value.trim();
+
+          if (!storage) {
+            throw new Error(`Storage is required for Variant ${index + 1}`);
+          }
+          if (!productDescription) {
+            throw new Error(`Storage is required for Variant ${index + 1}`);
+          }
+          if (isNaN(regularPrice) || regularPrice < 0) {
+            throw new Error(`Valid Regular Price is required for Variant ${index + 1}`);
+          }
+          if (isNaN(quantity) || quantity < 0) {
+            throw new Error(`Valid Quantity is required for Variant ${index + 1}`);
+          }
+
+          variants.push({
+            storage,
+            regularPrice,
+            quantity,
+            productDescription
+          });
+        });
+
+        return variants;
+      }
+
+
+      function createFormData() {
+        const form = document.getElementById('productForm');
+        const formData = new FormData(form);
+
+        const existingImages = [];
+        const newImages = [];
+        uploadedImages.product.forEach((imgData) => {
+          if (typeof imgData === 'string' && imgData.startsWith('data:')) {
+            newImages.push(imgData);
+          } else {
+            existingImages.push(imgData);
+          }
+        });
+
+        // Append new product images
+        newImages.forEach((imgData, index) => {
+          const file = dataURLtoFile(imgData, `product-${index}.jpg`);
+          formData.append('productImages', file);
+        });
+
+        // Add existing images as a JSON string
+        if (existingImages.length > 0) {
+          formData.append('existingImages', JSON.stringify(existingImages));
+        }
+
+        return formData;
+      }
+
+      async function submitForm(formData) {
+        // Determine endpoint and method
+        let endpoint = '/admin/addProduct';
+        <% if (id) { %>
+          endpoint = '/admin/editProduct/<%= id %>';
+        <% } %>
+        const response = await fetch(endpoint, {
+            method: 'POST',
+            body: formData,
+          });
+        return await response.json();
+      }
+
+      function handleImageUpload(event, type) {
+        const files = event.target.files;
+        if (!files || files.length === 0) return;
+
+        currentUploadType = type;
+
+        const maxImages = 5;
+        let currentCount = uploadedImages.product.length;
+
+        if (currentCount + files.length > maxImages) {
+          showError(`Maximum ${maxImages} images allowed. You can add ${maxImages - currentCount} more.`);
+          event.target.value = '';
+          return;
+        }
+
+        const file = files[0];
+        const reader = new FileReader();
+
+        reader.onload = () => {
+          document.getElementById('cropperImage').src = reader.result;
+          const modal = new bootstrap.Modal(document.getElementById('cropModal'));
+          modal.show();
+
+          setTimeout(() => {
+            if (cropper) cropper.destroy();
+            cropper = new Cropper(document.getElementById('cropperImage'), {
+              aspectRatio: 1,
+              viewMode: 1,
+              autoCropArea: 0.8,
+              responsive: true,
+              guides: false
+            });
+          }, 200);
+        };
+
+        reader.readAsDataURL(file);
+      }
+
+      function cropImage() {
+        const canvas = cropper.getCroppedCanvas({
+          width: 800,
+          height: 800,
+          minWidth: 400,
+          minHeight: 400,
+          maxWidth: 1200,
+          maxHeight: 1200,
+          fillColor: '#fff',
+          imageSmoothingEnabled: true,
+          imageSmoothingQuality: 'high'
+        });
+
+        if (!canvas) {
+          showError('Could not crop image. Please try again.');
+          return;
+        }
+
+        const imageUrl = canvas.toDataURL('image/jpeg', 0.9);
+
+        if (currentUploadType === 'product') {
+          uploadedImages.product.push(imageUrl);
+          addImageToPreview(imageUrl, 'productPreview', 'product');
+        }
+
+        cropper.destroy();
+        cropper = null;
+        bootstrap.Modal.getInstance(document.getElementById('cropModal')).hide();
+
+        const fileInput = document.getElementById('productImages');
+        if (fileInput) fileInput.value = '';
+      }
+
+      function addImageToPreview(imageUrl, previewId, type = 'product') {
+        const previewDiv = document.getElementById(previewId);
+        if (!previewDiv) return;
+
+        const imgContainer = document.createElement('div');
+        imgContainer.style.position = 'relative';
+        imgContainer.style.display = 'inline-block';
+        imgContainer.style.margin = '5px';
+
+        const img = document.createElement('img');
+        img.src = imageUrl;
+        img.style.width = '120px';
+        img.style.height = '120px';
+        img.style.objectFit = 'cover';
+        img.style.border = '2px solid #ddd';
+        img.style.borderRadius = '8px';
+
+        const removeBtn = document.createElement('span');
+        removeBtn.className = 'remove-img';
+        removeBtn.innerHTML = '×';
+        removeBtn.onclick = function () {
+          removeImage(imageUrl, type);
+          imgContainer.remove();
+        };
+
+        imgContainer.appendChild(img);
+        imgContainer.appendChild(removeBtn);
+        previewDiv.appendChild(imgContainer);
+      }
+
+      function removeImage(imageUrl, type) {
+        if (type === 'product') {
+          // For existing images, we need to extract the filename from the URL
+          let imageToRemove = imageUrl;
+          if (imageUrl.includes('/uploads/re-images/')) {
+            imageToRemove = imageUrl.split('/uploads/re-images/')[1];
+          }
+          uploadedImages.product = uploadedImages.product.filter(img => {
+            // Handle both data URLs and filename strings
+            if (img.includes('/uploads/re-images/')) {
+              return img.split('/uploads/re-images/')[1] !== imageToRemove;
+            }
+            return img !== imageToRemove && img !== imageUrl;
+          });
+        }
+      }
+
+      function addVariantAccordion(data = {}, number = null) {
+        variantCount++;
+        const accordionId = `variant-${variantCount}`;
+        const variantNumber = number || variantCount;
+
+        const storage = data.storage || '';
+        const regularPrice = data.regularPrice || '';
+        const quantity = data.quantity || '';
+        const productDescription = data.productDescription || '';
+
+        const html = `
+    <div class="accordion-item mb-3" id="${accordionId}">
+      <h2 class="accordion-header" id="heading-${accordionId}">
+        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" 
+                data-bs-target="#collapse-${accordionId}" aria-expanded="false" 
+                aria-controls="collapse-${accordionId}">
+          Variant ${variantNumber}
+        </button>
+      </h2>
+      <div id="collapse-${accordionId}" class="accordion-collapse collapse" 
+           aria-labelledby="heading-${accordionId}" data-bs-parent="#variantAccordion">
+        <div class="accordion-body">
+          <div class="row">
+            <div class="col-md-4 mb-3">
+              <label class="form-label">Storage (e.g., 128GB)</label>
+              <input type="text" class="form-control" name="storage" value="${storage}" placeholder="e.g. 128GB" required>
+            </div>
+            <div class="col-md-4 mb-3">
+              <label class="form-label">Regular Price (₹)</label>
+              <input type="number" class="form-control" name="regularPrice" value="${regularPrice}" min="0" step="0.01" required>
+            </div>
+            <div class="col-md-4 mb-3">
+              <label class="form-label">Quantity</label>
+              <input type="number" class="form-control" value="${quantity}" name="quantity" min="0" required>
+            </div>
+            <div class="col-md-12 mb-3">
+              <label class="form-label">Product Description</label>
+              <textarea type="text" class="form-control" rows="4"  name="productDescription" placeholder="Brief summary (e.g., Fast and lightweight)" required>
+              ${productDescription}
+                </textarea>
+            </div>
+          </div>
+          <button type="button" class="btn btn-danger btn-sm" 
+                  onclick="removeVariant('${accordionId}')">
+            <i class="fas fa-trash me-1"></i> Remove Variant
+          </button>
+        </div>
+      </div>
+    </div>`;
+
+        const container = document.getElementById('variantAccordionArea');
+        if (!container.querySelector('.accordion')) {
+          const wrapper = document.createElement('div');
+          wrapper.className = 'accordion';
+          wrapper.id = 'variantAccordion';
+          wrapper.innerHTML = html;
+          container.appendChild(wrapper);
+        } else {
+          container.querySelector('.accordion').insertAdjacentHTML('beforeend', html);
+        }
+
+        new bootstrap.Collapse(document.getElementById(`collapse-${accordionId}`));
+      }
+
+      function removeVariant(accordionId) {
+        if (confirm('Are you sure you want to remove this variant?')) {
+          const variantElement = document.getElementById(accordionId);
+          if (variantElement) {
+            variantElement.remove();
+            variantCount--;
+          }
+        }
+      }
+
+      function dataURLtoFile(dataurl, filename) {
+        const arr = dataurl.split(',');
+        const mime = arr[0].match(/:(.*?);/)[1];
+        const bstr = atob(arr[1]);
+        let n = bstr.length;
+        const u8arr = new Uint8Array(n);
+
+        while (n--) {
+          u8arr[n] = bstr.charCodeAt(n);
+        }
+
+        return new File([u8arr], filename, { type: mime });
+      }
+
+      function showError(message) {
+        Swal.fire({
+          icon: 'error',
+          title: 'Oops...',
+          text: message
+        });
+      }
+
+      function showSuccess(message) {
+        Swal.fire({
+          icon: 'success',
+          title: 'Success!',
+          text: message,
+          showConfirmButton: false,
+          timer: 2500
+        });
+      }
+
+    </script>
+
+    <%-include("../../views/parsuals/admin/footer")%>

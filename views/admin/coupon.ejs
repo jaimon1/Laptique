@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Coupon Management</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/adminCss/coupon.css">
+</head>
+<body>
+    <div class="col-md-10 mx-auto">
+        <div class="container py-4">
+            <div class="topbar d-flex justify-content-between align-items-center">
+                <a href="/admin/addCoupon" class="btn btn-primary">Add Coupon</a>
+                <h4 class="m-0">Coupon Management</h4>
+                <form action="/admin/loadCoupons" method="GET" class="d-flex w-25">
+                    <input type="text" name="search" class="form-control me-2" placeholder="Search Coupons..." value="<%= search || '' %>">
+                    <button type="submit" class="btn btn-primary">Search</button>
+                </form>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-bordered align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Code</th>
+                            <th>Discount Type</th>
+                            <th>Discount Value</th>
+                            <th>Min Purchase</th>
+                            <th>Expiry Date</th>
+                            <th>Usage Limit</th>
+                            <th>Users Used</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% for(let i = 0; i < couponData.length; i++) { const coupon = couponData[i] %>
+                            <tr>
+                                <td><%= coupon.code %></td>
+                                <td><%= coupon.discountType.charAt(0).toUpperCase() + coupon.discountType.slice(1) %></td>
+                                <td>
+                                    <%= coupon.discountType === 'percentage' ? coupon.discountValue + '%' : '₹' + coupon.discountValue %>
+                                </td>
+                                <td>₹<%= coupon.minPurchase %></td>
+                                <td><%= new Date(coupon.expiryDate).toLocaleDateString() %></td>
+                                <td><%= coupon.usageLimit %></td>
+                                <td>
+                                    <button class="btn btn-sm btn-info" type="button" data-bs-toggle="collapse" data-bs-target="#users<%= i %>">
+                                        View Users (<%= coupon.usersUsed.length %>)
+                                    </button>
+                                    <div class="collapse mt-2" id="users<%= i %>">
+                                        <div class="border rounded p-2">
+                                            <% if(coupon.usersUsed.length > 0) { %>
+                                                <ul class="list-unstyled mb-0">
+                                                    <% coupon.usersUsed.forEach(user => { %>
+                                                        <li>User ID: <%= user.userId %> (Used: <%= user.count %> times)</li>
+                                                    <% }) %>
+                                                </ul>
+                                            <% } else { %>
+                                                <p>No users have used this coupon.</p>
+                                            <% } %>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <% if(new Date(coupon.expiryDate) < new Date()) { %>
+                                        <span class="badge bg-danger coupon-status">Expired</span>
+                                    <% } else { %>
+                                        <span class="badge bg-success coupon-status">Active</span>
+                                    <% } %>
+                                </td>
+                                <td>
+                                    <a href="/admin/editCoupon/<%= coupon._id %>" class="btn btn-sm btn-warning mb-1">Edit</a>
+                                    <a href="/admin/deleteCoupon?id=<%= coupon._id %>&page=<%= currentPage %>" 
+                                       class="btn btn-sm btn-danger mb-1"
+                                       onclick="return confirm('Are you sure you want to delete this coupon?');">Delete</a>
+                                </td>
+                            </tr>
+                        <% } %>
+                    </tbody>
+                </table>
+            </div>
+            <nav aria-label="Page navigation">
+                <ul class="pagination justify-content-center">
+                    <% if(currentPage > 1) { %>
+                        <li class="page-item">
+                            <a class="page-link" 
+                               href="/admin/loadCoupons/?page=<%= currentPage - 1 %><%= search ? '&search=' + search : '' %>">
+                                Previous
+                            </a>
+                        </li>
+                    <% } else { %>
+                        <li class="page-item disabled"><span class="page-link">Previous</span></li>
+                    <% } %>
+                    <% for(let i = 1; i <= totalPages; i++) { %>
+                        <li class="page-item">
+                            <a class="page-link <%= currentPage === i ? 'active' : '' %>"
+                               href="/admin/loadCoupons?page=<%= i %><%= search ? '&search=' + search : '' %>">
+                                <%= i %>
+                            </a>
+                        </li>
+                    <% } %>
+                    <% if(currentPage < totalPages) { %>
+                        <li class="page-item">
+                            <a class="page-link" 
+                               href="/admin/loadCoupons/?page=<%= currentPage + 1 %><%= search ? '&search=' + search : '' %>">
+                                Next
+                            </a>
+                        </li>
+                    <% } else { %>
+                        <li class="page-item disabled"><span class="page-link">Next</span></li>
+                    <% } %>
+                </ul>
+            </nav>
+        </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

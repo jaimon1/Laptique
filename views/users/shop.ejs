@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shop - LapTique</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/css/shop.css">
+</head>
+
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg fixed-top">
+        <div class="container">
+            <a class="navbar-brand" href="/"><i class="fas fa-laptop me-2"></i>LapTique</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="/">Home</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" href="/shop">Shop</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#contact">Contact</a>
+                    </li>
+                    <% if(user) { %>
+                        <li class="nav-item">
+                            <div class="dropdown">
+                                <a class="nav-link fw-bold text-capitalize dropdown-toggle" href="#" role="button"
+                                    id="dropdownMenuLink" data-bs-toggle="dropdown" aria-expanded="false">
+                                    <%= user.name %>
+                                </a>
+                                <ul class="dropdown-menu" aria-labelledby="dropdownMenuLink">
+                                    <li><a class="dropdown-item" href="#">Profile</a></li>
+                                    <li><a class="dropdown-item" href="/logout">Log Out</a></li>
+                                </ul>
+                            </div>
+                        </li>
+                        <% } else { %>
+                            <li class="nav-item">
+                                <a class="nav-link" href="/login">Log in</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="/register">Sign Up</a>
+                            </li>
+                            <% } %>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <%-include("../../views/parsuals/user/header")%>
+
+        <!-- Search Section -->
+        <section class="search-section" style="margin-top: 76px;">
+            <div class="container">
+                <div class="search-container">
+                    <input type="text" class="search-input" id="searchInput" placeholder="Search for products..."
+                        value="<%= search %>">
+                    <button class="clear-search" id="clearSearch" title="Clear search">
+                        <i class="fas fa-times"></i>
+                    </button>
+                    <button class="search-btn" id="searchBtn">
+                        <i class="fas fa-search"></i>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Filters and Sort Section -->
+        <section class="filters-section">
+            <div class="container">
+                <div class="sort-controls">
+                    <div class="results-info">
+                        Showing <%= products.length %> of <%= totalProducts %> products
+                    </div>
+                    <div class="sort-dropdown">
+                        <select id="sortSelect">
+                            <option value="newest" <%=sortBy==='newest' ? 'selected' : '' %>>Newest First</option>
+                            <option value="price_asc" <%=sortBy==='price_asc' ? 'selected' : '' %>>Price: Low to High
+                            </option>
+                            <option value="price_desc" <%=sortBy==='price_desc' ? 'selected' : '' %>>Price: High to Low
+                            </option>
+                            <option value="name_asc" <%=sortBy==='name_asc' ? 'selected' : '' %>>Name: A-Z</option>
+                            <option value="name_desc" <%=sortBy==='name_desc' ? 'selected' : '' %>>Name: Z-A</option>
+                            <option value="rating" <%=sortBy==='rating' ? 'selected' : '' %>>Highest Rated</option>
+                            <option value="popularity" <%=sortBy==='popularity' ? 'selected' : '' %>>Most Popular
+                            </option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Main Content -->
+        <div class="container">
+            <div class="row">
+                <!-- Sidebar Filters -->
+                <div class="col-lg-3 d-none d-lg-block">
+                    <div class="sidebar">
+                        <!-- Category Filter -->
+                        <div class="filter-section">
+                            <h5 class="filter-title">Categories</h5>
+                            <select name="category" id="category" class="custom-select">
+                                <option value="">  Select Category </option>
+                                <% categories.forEach(cat=> { %>
+                                    <option value="<%= cat._id %>" <%= category === cat._id.toString() ? 'selected' : '' %>
+                                        >
+                                        <%= cat.name %>
+                                    </option>
+                                    <% }) %>
+                            </select>
+                        </div>
+
+                        <!-- Brand Filter -->
+                        <div class="filter-section">
+                            <h5 class="filter-title">Brands</h5>
+                            <select name="brand" id="brand" class="custom-select">
+                                <option value="">-- select a brand --</option>
+                                <% brands.forEach(brandItem=> { %>
+                                    <option value="<%= brandItem._id %>" <%= brand === brandItem._id.toString() ? 'selected' : '' %>> <%= brandItem.name %></option>
+                                    <% }) %>
+                            </select>
+                        </div>
+
+                        <!-- Price Range Filter -->
+                        <div class="filter-section">
+                            <h5 class="filter-title">Price Range</h5>
+                            <div class="price-range-inputs">
+                                <input type="number" id="minPrice" placeholder="Min" value="<%= minPrice %>">
+                                <input type="number" id="maxPrice" placeholder="Max" value="<%= maxPrice %>">
+                            </div>
+                        </div>
+
+                        <button class="apply-filters-btn" id="applyFilters">Apply Filters</button>
+                        <button class="clear-filters-btn" id="clearFilters">Clear All Filters</button>
+                    </div>
+                </div>
+
+                <!-- Products Grid -->
+                <div class="col-lg-9">
+                    <div class="loading" id="loading">
+                        <div class="spinner"></div>
+                        <p>Loading products...</p>
+                    </div>
+
+                    <div class="products-grid" id="productsGrid">
+                        <% if (products.length===0) { %>
+                            <div class="no-products col-12">
+                                <i class="fas fa-search"></i>
+                                <h3>No products found</h3>
+                                <p>Try adjusting your search or filter criteria</p>
+                            </div>
+                            <% } else { %>
+                                <% products.forEach(product=> { %>
+                                    <div class="product-card"
+                                        onclick="window.location.href='/product/<%= product._id %>'">
+                                        <div class="product-image">
+                                            <img src="/Uploads/re-images/<%= product.ProductImages[0] %>"
+                                                alt="<%= product.productName %>"
+                                                onerror="this.src='/images/placeholder.jpg'">
+                                            <% if (product.totalQuantity===0) { %>
+                                                <div class="product-badge out-of-stock-badge">Out of Stock</div>
+                                                <% } else if (product.productOffer> 0) { %>
+                                                    <div class="product-badge">
+                                                        <%= product.productOffer %>% OFF
+                                                    </div>
+                                                    <% } else { %>
+                                                        <div class="product-badge">New</div>
+                                                        <% } %>
+                                            
+                                            <!-- Wishlist Heart Button -->
+                                            <button class="wishlist-btn" data-product-id="<%= product._id %>"
+                                                onclick="event.stopPropagation(); addToWishlist('<%= product._id %>', this)"
+                                                title="Add to Wishlist">
+                                                <i class="far fa-heart"></i>
+                                            </button>
+                                        </div>
+                                        <div class="product-info">
+                                            <a href="/product/<%= product._id %>" class="product-title">
+                                                <%= product.productName %>
+                                            </a>
+                                            <p class="product-description text-muted small mb-2">
+                                                <%= product.shortDescription %>
+                                            </p>
+                                            <div class="product-price mb-3">
+                                                ₹<%= product.minVariantPrice %>
+                                                <% if (product.maxVariantPrice> product.minVariantPrice) { %>
+                                                    <span class="text-muted text-decoration-line-through small ms-2">₹<%= product.maxVariantPrice %></span>
+                                                    <% } %>
+                                            </div>
+                                            <button class="btn btn-product" <%=product.totalQuantity===0 ? 'disabled'
+                                                : '' %>
+                                                data-product-id="<%= product._id %>"
+                                                    data-variant-id="<%= (product.variants && product.variants.length>
+                                                        0) ? product.variants[0].storage : '' %>"
+                                                        onclick="event.stopPropagation(); addToCart(this)">
+                                                        <% if (product.totalQuantity===0) { %>
+                                                            Out of Stock
+                                                            <% } else { %>
+                                                                <i class="fas fa-shopping-cart me-2"></i> Add to Cart
+                                                                <% } %>
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <% }) %>
+                                        <% } %>
+                    </div>
+
+                    <!-- Pagination -->
+                    <% if (totalPages> 1) { %>
+                        <div class="pagination-container">
+                            <div class="pagination">
+                                <% if (hasPrevPage) { %>
+                                    <a href="#" class="page-link" data-page="<%= currentPage - 1 %>">
+                                        <i class="fas fa-chevron-left"></i> Previous
+                                    </a>
+                                    <% } %>
+
+                                        <% for (let i=Math.max(1, currentPage - 2); i <=Math.min(totalPages, currentPage
+                                            + 2); i++) { %>
+                                            <a href="#" class="page-link <%= i === currentPage ? 'active' : '' %>"
+                                                data-page="<%= i %>">
+                                                <%= i %>
+                                            </a>
+                                            <% } %>
+
+                                                <% if (hasNextPage) { %>
+                                                    <a href="#" class="page-link" data-page="<%= currentPage + 1 %>">
+                                                        Next <i class="fas fa-chevron-right"></i>
+                                                    </a>
+                                                    <% } %>
+                            </div>
+                        </div>
+                        <% } %>
+                </div>
+            </div>
+        </div>
+
+
+        <script>
+            // Global variables
+            let currentFilters = {
+                search: '<%= search %>',
+                sort: '<%= sortBy %>',
+                category: '<%= category %>',
+                brand: '<%= brand %>',
+                minPrice: '<%= minPrice %>',
+                maxPrice: '<%= maxPrice %>',
+                page: <%= currentPage %>
+        };
+
+            // Initialize page
+            document.addEventListener('DOMContentLoaded', function () {
+                updateClearSearchButton();
+                setupEventListeners();
+            });
+
+            function setupEventListeners() {
+                // Search functionality
+                const searchInput = document.getElementById('searchInput');
+                const searchBtn = document.getElementById('searchBtn');
+                const clearSearch = document.getElementById('clearSearch');
+
+                searchBtn.addEventListener('click', performSearch);
+                searchInput.addEventListener('keypress', function (e) {
+                    if (e.key === 'Enter') {
+                        performSearch();
+                    }
+                });
+                clearSearch.addEventListener('click', clearSearchInput);
+
+                // Sort functionality
+                document.getElementById('sortSelect').addEventListener('change', function () {
+                    currentFilters.sort = this.value;
+                    currentFilters.page = 1;
+                    loadProducts();
+                });
+
+                // Filter functionality
+                document.getElementById('applyFilters').addEventListener('click', applyFilters);
+                document.getElementById('clearFilters').addEventListener('click', clearAllFilters);
+
+                // Pagination
+                document.querySelectorAll('.page-link').forEach(link => {
+                    link.addEventListener('click', function (e) {
+                        e.preventDefault();
+                        if (!this.classList.contains('active') && !this.classList.contains('disabled')) {
+                            currentFilters.page = parseInt(this.dataset.page);
+                            loadProducts();
+                        }
+                    });
+                });
+            }
+
+            function performSearch() {
+                const searchValue = document.getElementById('searchInput').value.trim();
+                currentFilters.search = searchValue;
+                currentFilters.page = 1;
+                updateClearSearchButton();
+                loadProducts();
+            }
+
+            function clearSearchInput() {
+                document.getElementById('searchInput').value = '';
+                currentFilters.search = '';
+                updateClearSearchButton();
+                currentFilters.page = 1;
+                loadProducts();
+            }
+
+            function updateClearSearchButton() {
+                const clearBtn = document.getElementById('clearSearch');
+                const searchInput = document.getElementById('searchInput');
+                clearBtn.style.display = searchInput.value.trim() ? 'block' : 'none';
+            }
+
+            function applyFilters() {
+                // Get selected categories
+                const selectedCategories = document.getElementById('category').value;
+
+                // Get selected brands
+                const selectedBrands = document.getElementById('brand').value;
+
+                // Get price range
+                const minPrice = document.getElementById('minPrice').value;
+                const maxPrice = document.getElementById('maxPrice').value;
+
+                // Update filters
+                currentFilters.category = selectedCategories;
+                currentFilters.brand = selectedBrands;
+                currentFilters.minPrice = minPrice;
+                currentFilters.maxPrice = maxPrice;
+                currentFilters.page = 1;
+
+                loadProducts();
+            }
+
+            function clearAllFilters() {
+                // Clear all checkboxes
+                document.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.checked = false);
+
+                // Clear price inputs
+                document.getElementById('minPrice').value = '';
+                document.getElementById('maxPrice').value = '';
+
+                // Reset filters
+                currentFilters.category = '';
+                currentFilters.brand = '';
+                currentFilters.minPrice = '';
+                currentFilters.maxPrice = '';
+                currentFilters.page = 1;
+
+                loadProducts();
+            }
+
+            function loadProducts() {
+                // Build query string
+                const params = new URLSearchParams();
+                Object.keys(currentFilters).forEach(key => {
+                    if (currentFilters[key] && currentFilters[key] !== '') {
+                        params.append(key, currentFilters[key]);
+                    }
+                });
+
+                // Navigate to the new URL with filters
+                const newUrl = `/shop?${params.toString()}`;
+                window.location.href = newUrl;
+            }
+
+            function updateProductsGrid(products) {
+                const grid = document.getElementById('productsGrid');
+
+                if (products.length === 0) {
+                    grid.innerHTML = `
+                    <div class="no-products col-12">
+                        <i class="fas fa-search"></i>
+                        <h3>No products found</h3>
+                        <p>Try adjusting your search or filter criteria</p>
+                    </div>
+                `;
+                    return;
+                }
+
+                grid.innerHTML = products.map(product => `
+                <div class="product-card" onclick="window.location.href='/product/${product._id}'">
+                    <div class="product-image">
+                        <img src="/Uploads/re-images/${product.ProductImages[0]}" 
+                             alt="${product.productName}"
+                             onerror="this.src='/images/placeholder.jpg'">
+                        ${product.totalQuantity === 0 ?
+                        '<div class="product-badge out-of-stock-badge">Out of Stock</div>' :
+                        product.productOffer > 0 ?
+                            `<div class="product-badge">${product.productOffer}% OFF</div>` :
+                            '<div class="product-badge">New</div>'
+                    }
+                    </div>
+                    <div class="product-info">
+                        <a href="/product/${product._id}" class="product-title">
+                            ${product.productName}
+                        </a>
+                        <p class="product-description">
+                            ${product.shortDescription}
+                        </p>
+                        <div class="product-price">
+                            <span class="current-price">₹${product.minVariantPrice}</span>
+                            ${product.maxVariantPrice > product.minVariantPrice ?
+                        `<span class="original-price">₹${product.maxVariantPrice}</span>` : ''
+                    }
+                        </div>
+                        <div class="product-rating">
+                            <span class="stars">
+                                ${generateStars(product.avgRating || 0)}
+                            </span>
+                            <span class="rating-text">(${product.avgRating || 0}/5)</span>
+                        </div>
+                        <button class="add-to-cart-btn" 
+                                ${product.totalQuantity === 0 ? 'disabled' : ''}
+                                data-product-id="${product._id}"
+                                data-variant-id="${(product.variants && product.variants.length > 0) ? product.variants[0].storage : ''}"
+                                onclick="event.stopPropagation(); addToCart(this)">
+                            ${product.totalQuantity === 0 ? 'Out of Stock' : 'Add to Cart'}
+                        </button>
+                        <button class="add-to-cart-btn mt-2" style="background:#dc3545" onclick="event.stopPropagation(); addToWishlist('${product._id}')">
+                            <i class="far fa-heart"></i> Add to Wishlist
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+            }
+
+            function generateStars(rating) {
+                let stars = '';
+                for (let i = 1; i <= 5; i++) {
+                    if (i <= Math.floor(rating)) {
+                        stars += '<i class="fas fa-star"></i>';
+                    } else if (i === Math.ceil(rating) && rating % 1 !== 0) {
+                        stars += '<i class="fas fa-star-half-alt"></i>';
+                    } else {
+                        stars += '<i class="far fa-star"></i>';
+                    }
+                }
+                return stars;
+            }
+
+            function updatePagination(data) {
+                const paginationContainer = document.querySelector('.pagination-container');
+
+                if (data.totalPages <= 1) {
+                    paginationContainer.style.display = 'none';
+                    return;
+                }
+
+                paginationContainer.style.display = 'flex';
+
+                let paginationHTML = '<div class="pagination">';
+
+                // Previous button
+                if (data.hasPrevPage) {
+                    paginationHTML += `<a href="#" class="page-link" data-page="${data.currentPage - 1}">
+                    <i class="fas fa-chevron-left"></i> Previous
+                </a>`;
+                }
+
+                // Page numbers
+                const startPage = Math.max(1, data.currentPage - 2);
+                const endPage = Math.min(data.totalPages, data.currentPage + 2);
+
+                for (let i = startPage; i <= endPage; i++) {
+                    paginationHTML += `<a href="#" class="page-link ${i === data.currentPage ? 'active' : ''}" data-page="${i}">
+                    ${i}
+                </a>`;
+                }
+
+                // Next button
+                if (data.hasNextPage) {
+                    paginationHTML += `<a href="#" class="page-link" data-page="${data.currentPage + 1}">
+                    Next <i class="fas fa-chevron-right"></i>
+                </a>`;
+                }
+
+                paginationHTML += '</div>';
+                paginationContainer.innerHTML = paginationHTML;
+
+                // Re-attach event listeners
+                document.querySelectorAll('.page-link').forEach(link => {
+                    link.addEventListener('click', function (e) {
+                        e.preventDefault();
+                        if (!this.classList.contains('active')) {
+                            currentFilters.page = parseInt(this.dataset.page);
+                            loadProducts();
+                        }
+                    });
+                });
+            }
+
+            function updateResultsInfo(data) {
+                const resultsInfo = document.querySelector('.results-info');
+                resultsInfo.textContent = `Showing ${data.products.length} of ${data.totalProducts} products`;
+            }
+
+            async function addToCart(buttonEl) {
+                const originalText = buttonEl.innerHTML;
+                try {
+                    const productId = buttonEl?.dataset?.productId;
+                    const variantId = buttonEl?.dataset?.variantId;
+
+                    if (!productId || !variantId) {
+                        showAlert('Variant information missing. Please open the product page to select an option.', 'warning');
+                        return;
+                    }
+
+                    buttonEl.disabled = true;
+                    buttonEl.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Adding...';
+
+                    const response = await fetch('/cart/add', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ productId, variantId, quantity: 1 })
+                    });
+                    const data = await response.json();
+
+                    if (data.success) {
+                        showAlert(data.message || 'Product added to cart', 'success');
+                        if (window.updateHeaderCartCount) {
+                            window.updateHeaderCartCount(data.cartCount || 0);
+                        }
+                        // Product may be removed from wishlist by backend; refresh wishlist badge
+                        if (window.updateHeaderWishlistCount) {
+                            try {
+                                const resWL = await fetch('/wishlist/count');
+                                const dWL = await resWL.json();
+                                window.updateHeaderWishlistCount(dWL.wishlistCount || 0);
+                            } catch (e) { /* ignore */ }
+                        }
+                    } else {
+                        showAlert(data.message || 'Failed to add to cart', 'error');
+                        if (data.redirect) {
+                            setTimeout(() => { window.location.href = data.redirect; }, 1500);
+                        }
+                    }
+                } catch (err) {
+                    console.error('Add to cart error:', err);
+                    showAlert('Failed to add item to cart. Please try again.', 'error');
+                } finally {
+                    if (buttonEl) {
+                        buttonEl.disabled = false;
+                        buttonEl.innerHTML = originalText;
+                    }
+                }
+            }
+
+            function showAlert(message, type) {
+                const existing = document.querySelectorAll('.custom-alert');
+                existing.forEach(a => a.remove());
+                const alertDiv = document.createElement('div');
+                alertDiv.className = `alert alert-${type === 'error' ? 'danger' : type} alert-dismissible fade show custom-alert`;
+                alertDiv.style.cssText = 'position: fixed; top: 20px; right: 20px; z-index: 9999; min-width: 300px; max-width: 400px;';
+                alertDiv.innerHTML = `
+                <i class="fas fa-${type === 'error' ? 'exclamation-triangle' : type === 'success' ? 'check-circle' : type === 'warning' ? 'exclamation-triangle' : 'info-circle'} me-2"></i>
+                ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            `;
+                document.body.appendChild(alertDiv);
+                setTimeout(() => { if (alertDiv.parentNode) alertDiv.remove(); }, 4000);
+            }
+
+            // Add to wishlist
+            async function addToWishlist(productId, buttonEl) {
+                try {
+                    const response = await fetch('/wishlist/add', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ productId })
+                    });
+                    const data = await response.json();
+
+                    if (data.success) {
+                        showAlert(data.message || 'Added to wishlist', 'success');
+                        
+                        // Add active state
+                        if (buttonEl) {
+                            buttonEl.classList.add('in-wishlist');
+                            const heartIcon = buttonEl.querySelector('i');
+                            if (heartIcon) {
+                                heartIcon.classList.remove('far');
+                                heartIcon.classList.add('fas');
+                            }
+                            // Save to localStorage
+                            saveWishlistState(productId, true);
+                        }
+                        
+                        if (window.updateHeaderWishlistCount) {
+                            window.updateHeaderWishlistCount(data.wishlistCount || 0);
+                        }
+                    } else {
+                        showAlert(data.message || 'Failed to add to wishlist', 'error');
+                        if (data.redirect) {
+                            setTimeout(() => { window.location.href = data.redirect; }, 1500);
+                        }
+                    }
+                } catch (err) {
+                    console.error('Wishlist add error:', err);
+                    showAlert('Failed to add to wishlist. Please try again.', 'error');
+                }
+            }
+
+            // Save wishlist state to localStorage
+            function saveWishlistState(productId, isInWishlist) {
+                let wishlistItems = JSON.parse(localStorage.getItem('wishlistItems') || '[]');
+                if (isInWishlist && !wishlistItems.includes(productId)) {
+                    wishlistItems.push(productId);
+                }
+                localStorage.setItem('wishlistItems', JSON.stringify(wishlistItems));
+            }
+
+            // Load wishlist states on page load
+            function loadWishlistStates() {
+                const wishlistItems = JSON.parse(localStorage.getItem('wishlistItems') || '[]');
+                wishlistItems.forEach(productId => {
+                    const wishlistBtn = document.querySelector(`.wishlist-btn[data-product-id="${productId}"]`);
+                    if (wishlistBtn) {
+                        wishlistBtn.classList.add('in-wishlist');
+                        const heartIcon = wishlistBtn.querySelector('i');
+                        if (heartIcon) {
+                            heartIcon.classList.remove('far');
+                            heartIcon.classList.add('fas');
+                        }
+                    }
+                });
+            }
+
+            // Load wishlist states when page loads
+            document.addEventListener('DOMContentLoaded', loadWishlistStates);
+
+            // Update search input on page load
+            document.getElementById('searchInput').addEventListener('input', updateClearSearchButton);
+        </script>
+        <%-include("../../views/parsuals/user/footer")%>

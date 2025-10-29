@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Order Details - LapTique</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/css/orderDetails.css">
+</head>
+
+<body>
+    <%-include("../../views/parsuals/user/header")%>
+     <div style="margin-top: 70px;"></div>
+    <!-- Order Header -->
+    <div class="order-header">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <h1 class="mb-0">
+                        <i class="fas fa-receipt me-3"></i>Order Details
+                    </h1>
+                    <p class="mb-0 opacity-75">Track your order status and details</p>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <a href="/profile" class="btn btn-light">
+                        <i class="fas fa-arrow-left me-2"></i>Back to Profile
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="row">
+            <!-- Left Column - Order Info -->
+            <div class="col-lg-8">
+                <!-- Order Summary -->
+                <div class="order-card">
+                    <h4 class="section-title">
+                        <i class="fas fa-info-circle me-2"></i>Order Information
+                    </h4>
+
+                    <div class="detail-row">
+                        <span class="detail-label">Order ID:</span>
+                        <span class="detail-value">
+                            <span class="order-id">#<%= order.orderId || order._id.toString().slice(-8).toUpperCase() %>
+                            </span>
+                        </span>
+                    </div>
+
+                    <div class="detail-row">
+                        <span class="detail-label">Order Date:</span>
+                        <span class="detail-value">
+                            <%= new Date(order.createdOn).toLocaleDateString('en-IN', { year: 'numeric' , month: 'long'
+                                , day: 'numeric' , hour: '2-digit' , minute: '2-digit' }) %>
+                        </span>
+                    </div>
+
+                    <div class="detail-row">
+                        <span class="detail-label">Order Status:</span>
+                        <span class="detail-value">
+                            <span class="status-badge status-<%= order.status.toLowerCase() %>">
+                                <i class="fas fa-<%= order.status === 'Pending' ? 'clock' : 
+                                                    order.status === 'Processing' ? 'cog' :
+                                                    order.status === 'Shipped' ? 'shipping-fast' :
+                                                    order.status === 'Delivered' ? 'check-circle' :
+                                                    'times-circle' %> me-1"></i>
+                                <%= order.status %>
+                            </span>
+                        </span>
+                    </div>
+
+                    <div class="detail-row">
+                        <span class="detail-label">Payment Method:</span>
+                        <span class="detail-value">
+                            <i
+                                class="fas fa-<%= order.paymentMethod === 'COD' ? 'money-bill-wave' : 'credit-card' %> me-1"></i>
+                            <%= order.paymentMethod==='COD' ? 'Cash on Delivery' : order.paymentMethod %>
+                        </span>
+                    </div>
+
+                    <div class="detail-row">
+                        <span class="detail-label">Payment Status:</span>
+                        <span class="detail-value">
+                            <span class="badge bg-<%= order.paymentStatus === 'Completed' ? 'success' : 
+                                                      order.paymentStatus === 'Failed' ? 'danger' : 'warning' %>">
+                                <%= order.paymentStatus %>
+                            </span>
+                        </span>
+                    </div>
+
+                    <div class="detail-row">
+                        <span class="detail-label">Total Items:</span>
+                        <span class="detail-value">
+                            <%= order.orderItems.reduce((total, item)=> total + item.quantity, 0) %> items
+                        </span>
+                    </div>
+
+                    <div class="detail-row">
+                        <span class="detail-label">Total Amount:</span>
+                        <span class="detail-value">
+                            <strong style="color: var(--success-color); font-size: 1.2rem;">
+                                ₹<%= parseInt(order.finalAmount).toLocaleString() %>
+                            </strong>
+                        </span>
+                    </div>
+
+                    <% if (order.couponApplied && order.couponDetails) { %>
+                        <div class="detail-row">
+                            <span class="detail-label">Coupon Applied:</span>
+                            <span class="detail-value">
+                                <span style="color: var(--success-color); font-weight: 600;">
+                                    <%= order.couponDetails.code %>
+                                        (-₹<%= order.couponDetails.discount.toLocaleString() %>)
+                                </span>
+                            </span>
+                        </div>
+                        <% } %>
+                </div>
+
+                <!-- Order Timeline -->
+                <div class="order-card">
+                    <h4 class="section-title">
+                        <i class="fas fa-route me-2"></i>Order Timeline
+                    </h4>
+
+                    <div class="order-timeline">
+                        <div class="timeline-item active">
+                            <div class="timeline-icon active">
+                                <i class="fas fa-check"></i>
+                            </div>
+                            <div class="timeline-text">
+                                <h6>Order Placed</h6>
+                                <small>
+                                    <%= new Date(order.createdOn).toLocaleDateString('en-IN', { year: 'numeric' ,
+                                        month: 'short' , day: 'numeric' , hour: '2-digit' , minute: '2-digit' }) %>
+                                </small>
+                            </div>
+                        </div>
+
+                        <div
+                            class="timeline-item <%= order.status === 'Processing' ? 'current' : 
+                                                      ['Shipped', 'Delivered'].includes(order.status) ? 'active' : '' %>">
+                            <div
+                                class="timeline-icon <%= order.status === 'Processing' ? 'current' : 
+                                                          ['Shipped', 'Delivered'].includes(order.status) ? 'active' : 'pending' %>">
+                                <i class="fas fa-cog"></i>
+                            </div>
+                            <div class="timeline-text">
+                                <h6>Processing</h6>
+                                <small>We're preparing your order</small>
+                            </div>
+                        </div>
+
+                        <div class="timeline-item <%= order.status === 'Shipped' ? 'current' : 
+                                                      order.status === 'Delivered' ? 'active' : '' %>">
+                            <div class="timeline-icon <%= order.status === 'Shipped' ? 'current' : 
+                                                          order.status === 'Delivered' ? 'active' : 'pending' %>">
+                                <i class="fas fa-shipping-fast"></i>
+                            </div>
+                            <div class="timeline-text">
+                                <h6>Shipped</h6>
+                                <small>Your order is on the way</small>
+                            </div>
+                        </div>
+
+                        <div class="timeline-item <%= order.status === 'Delivered' ? 'active' : '' %>">
+                            <div class="timeline-icon <%= order.status === 'Delivered' ? 'active' : 'pending' %>">
+                                <i class="fas fa-home"></i>
+                            </div>
+                            <div class="timeline-text">
+                                <h6>Delivered</h6>
+                                <small>Order delivered to your address</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Products List -->
+                <div class="order-card">
+                    <h4 class="section-title">
+                        <i class="fas fa-box me-2"></i>Ordered Items
+                    </h4>
+
+                    <% order.orderItems.forEach(item=> { %>
+                        <div class="product-item d-flex align-items-center">
+                            <div class="me-3">
+                                <img src="/uploads/re-images/<%= item.product.ProductImages[0] %>"
+                                    alt="<%= item.product.productName %>" class="product-image">
+                            </div>
+                            <div class="flex-grow-1">
+                                <div class="product-details">
+                                    <h6>
+                                        <%= item.product.productName %>
+                                    </h6>
+                                    <% if (item.variant && item.variant.storage) { %>
+                                        <div class="product-variant">
+                                            <i class="fas fa-microchip me-1"></i>
+                                            Storage: <%= item.variant.storage %>
+                                        </div>
+                                        <% } %>
+                                            <% if (item.variant && item.variant.color) { %>
+                                                <div class="product-variant">
+                                                    <i class="fas fa-palette me-1"></i>
+                                                    Color: <%= item.variant.color %>
+                                                </div>
+                                                <% } %>
+                                                    <div class="product-price">
+                                                        ₹<%= item.price.toLocaleString() %> each
+                                                    </div>
+                                </div>
+                            </div>
+                            <div class="me-3">
+                                <div class="quantity-badge">
+                                    <%= item.quantity %>
+                                </div>
+                            </div>
+                            <div class="text-end">
+                                <div class="fw-bold text-primary">
+                                    ₹<%= (item.price * item.quantity).toLocaleString() %>
+                                </div>
+                                <div class="mt-2">
+                                    <% if ((order.status==='Pending' || order.status==='Processing') && item.status!=='Cancelled') { %>
+                                        <button class="btn btn-sm btn-outline-danger" onclick="cancelOrderItem('<%= order._id %>','<%= item._id %>')">
+                                            <i class="fas fa-times me-1"></i>Cancel Item
+                                        </button>
+                                    <% } %>
+                                    <% if (order.status==='Delivered' && item.status==='Active' && item.returnStatus==='None') { %>
+                                        <button class="btn btn-sm btn-outline-primary mt-1" onclick="requestItemReturn('<%= order._id %>','<%= item._id %>')">
+                                            <i class="fas fa-undo me-1"></i>Return Item
+                                        </button>
+                                    <% } %>
+                                </div>
+                            </div>
+                        </div>
+                        <% }) %>
+                </div>
+
+                <!-- Delivery Address -->
+                <div class="order-card">
+                    <h4 class="section-title">
+                        <i class="fas fa-map-marker-alt me-2"></i>Delivery Address
+                    </h4>
+
+                    <div class="address-card">
+                        <h6><i class="fas fa-home me-2"></i>Delivery Details</h6>
+                        <div class="address-details">
+                            <strong>
+                                <%= order.address.name %>
+                            </strong><br>
+                            <%= order.address.landmark %><br>
+                                <%= order.address.city %>, <%= order.address.state %><br>
+                                        <i class="fas fa-phone me-1"></i>
+                                        <%= order.address.phone %>
+                                            <% if (order.address.altPhone && order.address.altPhone
+                                                !==order.address.phone) { %>
+                                                <br><i class="fas fa-phone me-1"></i>
+                                                <%= order.address.altPhone %> (Alt)
+                                                    <% } %>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column - Price Summary & Actions -->
+            <div class="col-lg-4">
+                <!-- Price Summary -->
+                <div class="order-card">
+                    <h4 class="section-title">
+                        <i class="fas fa-calculator me-2"></i>Price Summary
+                    </h4>
+
+                    <div class="price-summary">
+                        <div class="summary-row">
+                            <span>Subtotal:</span>
+                            <span>₹<%= order.totalPrice.toLocaleString() %></span>
+                        </div>
+
+                        <% if (order.discount> 0) { %>
+                            <div class="summary-row discount">
+                                <span>Discount:</span>
+                                <span>-₹<%= order.discount.toLocaleString() %></span>
+                            </div>
+                            <% } %>
+
+                                <% if (order.tax> 0) { %>
+                                    <div class="summary-row">
+                                        <span>Tax (GST):</span>
+                                        <span>₹<%= order.tax.toLocaleString() %></span>
+                                    </div>
+                                    <% } %>
+
+                                        <% if (order.shippingFee> 0) { %>
+                                            <div class="summary-row">
+                                                <span>Shipping:</span>
+                                                <span>₹<%= order.shippingFee.toLocaleString() %></span>
+                                            </div>
+                                            <% } else { %>
+                                                <div class="summary-row">
+                                                    <span>Shipping:</span>
+                                                    <span class="text-success">Free</span>
+                                                </div>
+                                                <% } %>
+
+                                                    <div class="summary-row total">
+                                                        <span>Total Paid:</span>
+                                                        <span>₹<%= parseInt(order.finalAmount).toLocaleString() %>
+                                                        </span>
+                                                    </div>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="order-card">
+                    <h4 class="section-title">
+                        <i class="fas fa-cogs me-2"></i>Actions
+                    </h4>
+
+                    <div class="action-buttons">
+                        <% if (order.status==='Pending' || order.status==='Processing' ) { %>
+                            <button class="btn-danger-custom" onclick="cancelOrder('<%= order._id %>')">
+                                <i class="fas fa-times me-2"></i>
+                                Cancel Order
+                            </button>
+                        <% } else if (order.status==='Delivered') { %>
+                            <button class="btn-primary-custom" onclick="requestReturn('<%= order._id %>')">
+                                <i class="fas fa-undo me-2"></i>
+                                Request Return
+                            </button>
+                        <% } %>
+
+                        <a href="/shop" class="btn-success-custom">
+                            <i class="fas fa-shopping-bag me-2"></i>
+                            Continue Shopping
+                        </a>
+
+                        <a href="/profile" class="btn-primary-custom">
+                            <i class="fas fa-user me-2"></i>
+                            View All Orders
+                        </a>
+                    </div>
+
+                    <div class="mt-3 text-center">
+                        <small class="text-muted">
+                            <i class="fas fa-headset me-1"></i>
+                            Need help? Contact our customer support
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- SweetAlert2 -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+
+    <script>
+        // Replace the old cancelOrder with this SweetAlert2 based function:
+        async function cancelOrder(orderId) {
+            try {
+                const { value: reason } = await Swal.fire({
+                    title: 'Cancel order? (Reason optional)',
+                    input: 'textarea',
+                    inputPlaceholder: 'You can provide a reason (optional)',
+                    inputAttributes: {
+                        'aria-label': 'Reason for cancellation (optional)',
+                        maxlength: 1000
+                    },
+                    showCancelButton: true,
+                    confirmButtonText: 'Cancel order',
+                    cancelButtonText: 'Keep order',
+                    focusCancel: true
+                });
+
+                // If user closed dialog without confirming
+                if (reason === undefined) return;
+
+                Swal.fire({
+                    title: 'Cancelling order...',
+                    allowOutsideClick: false,
+                    didOpen: () => Swal.showLoading()
+                });
+
+                const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
+                const headers = { 'Content-Type': 'application/json' };
+                if (csrfToken) headers['X-CSRF-Token'] = csrfToken;
+
+                const response = await fetch(`/cancel-order/${orderId}`, {
+                    method: 'POST',
+                    headers,
+                    body: JSON.stringify({ reason: (reason || '').trim() })
+                });
+
+                if (!response.ok) {
+                    const txt = await response.text().catch(() => '');
+                    throw new Error(txt || `Network error: ${response.status}`);
+                }
+
+                const data = await response.json();
+                Swal.close();
+
+                if (data.success) {
+                    showAlert(data.message || 'Order cancelled', 'success');
+                    setTimeout(() => location.reload(), 1200);
+                } else {
+                    showAlert(data.message || 'Failed to cancel order', 'error');
+                }
+            } catch (err) {
+                console.error('Error cancelling order:', err);
+                Swal.close();
+                showAlert('Failed to cancel order', 'error');
+            }
+        }
+
+        async function cancelOrderItem(orderId, itemId) {
+            try {
+                const { value: reason } = await Swal.fire({
+                    title: 'Cancel item? (Reason optional)',
+                    input: 'textarea',
+                    inputPlaceholder: 'You can provide a reason (optional)',
+                    inputAttributes: { maxlength: 1000 },
+                    showCancelButton: true,
+                    confirmButtonText: 'Cancel item',
+                    cancelButtonText: 'Keep item',
+                    focusCancel: true
+                });
+                if (reason === undefined) return;
+
+                Swal.fire({ title: 'Cancelling item...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+                const res = await fetch(`/order/${orderId}/item/${itemId}/cancel`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ reason: (reason || '').trim() })
+                });
+                const data = await res.json();
+                Swal.close();
+                if (data.success) {
+                    showAlert(data.message || 'Item cancelled', 'success');
+                    setTimeout(() => location.reload(), 1200);
+                } else {
+                    showAlert(data.message || 'Failed to cancel item', 'error');
+                }
+            } catch (err) {
+                console.error('Cancel item error:', err);
+                Swal.close();
+                showAlert('Failed to cancel item', 'error');
+            }
+        }
+
+        async function requestReturn(orderId) {
+            try {
+                const { value: reason } = await Swal.fire({
+                    title: 'Request return',
+                    input: 'textarea',
+                    inputPlaceholder: 'Provide reason for return (required)',
+                    inputAttributes: { maxlength: 1000 },
+                    showCancelButton: true,
+                    confirmButtonText: 'Submit request',
+                    cancelButtonText: 'Close',
+                    preConfirm: (val) => {
+                        if (!val || !val.trim()) {
+                            Swal.showValidationMessage('Return reason is required');
+                        } else {
+                            return val.trim();
+                        }
+                    }
+                });
+                if (!reason) return;
+
+                Swal.fire({ title: 'Submitting return request...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+                const res = await fetch(`/order/${orderId}/return`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ reason })
+                });
+                const data = await res.json();
+                Swal.close();
+                if (data.success) {
+                    showAlert(data.message || 'Return requested', 'success');
+                    setTimeout(() => location.reload(), 1200);
+                } else {
+                    showAlert(data.message || 'Failed to request return', 'error');
+                }
+            } catch (err) {
+                console.error('Return order error:', err);
+                Swal.close();
+                showAlert('Failed to request return', 'error');
+            }
+        }
+
+        async function requestItemReturn(orderId, itemId) {
+            try {
+                const { value: reason } = await Swal.fire({
+                    title: 'Return this item',
+                    input: 'textarea',
+                    inputPlaceholder: 'Provide reason for return (required)',
+                    inputAttributes: { maxlength: 1000 },
+                    showCancelButton: true,
+                    confirmButtonText: 'Submit request',
+                    cancelButtonText: 'Close',
+                    preConfirm: (val) => {
+                        if (!val || !val.trim()) {
+                            Swal.showValidationMessage('Return reason is required');
+                        } else {
+                            return val.trim();
+                        }
+                    }
+                });
+                if (!reason) return;
+
+                Swal.fire({ title: 'Submitting return request...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+                const res = await fetch(`/order/${orderId}/item/${itemId}/return`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ reason })
+                });
+                const data = await res.json();
+                Swal.close();
+                if (data.success) {
+                    showAlert(data.message || 'Return requested', 'success');
+                    setTimeout(() => location.reload(), 1200);
+                } else {
+                    showAlert(data.message || 'Failed to request return', 'error');
+                }
+            } catch (err) {
+                console.error('Return item error:', err);
+                Swal.close();
+                showAlert('Failed to request return', 'error');
+            }
+        }
+
+        function showAlert(message, type) {
+            const alertDiv = document.createElement('div');
+            alertDiv.className = `alert alert-${type === 'error' ? 'danger' : type} alert-dismissible fade show position-fixed`;
+            alertDiv.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
+            alertDiv.innerHTML = `
+                ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            `;
+
+            document.body.appendChild(alertDiv);
+
+            setTimeout(() => {
+                if (alertDiv.parentNode) {
+                    alertDiv.remove();
+                }
+            }, 5000);
+        }
+
+        // Add some interactive effects
+        document.addEventListener('DOMContentLoaded', function () {
+            // Add hover effects to product items
+            document.querySelectorAll('.product-item').forEach(item => {
+                item.addEventListener('mouseenter', function () {
+                    this.style.transform = 'translateY(-2px)';
+                });
+
+                item.addEventListener('mouseleave', function () {
+                    this.style.transform = 'translateY(0)';
+                });
+            });
+
+            // Add click effects to buttons
+            document.querySelectorAll('.btn-primary-custom, .btn-danger-custom, .btn-success-custom').forEach(btn => {
+                btn.addEventListener('click', function (e) {
+                    // Create ripple effect
+                    const ripple = document.createElement('span');
+                    const rect = this.getBoundingClientRect();
+                    const size = Math.max(rect.width, rect.height);
+                    const x = e.clientX - rect.left - size / 2;
+                    const y = e.clientY - rect.top - size / 2;
+
+                    ripple.style.cssText = `
+                        position: absolute;
+                        width: ${size}px;
+                        height: ${size}px;
+                        left: ${x}px;
+                        top: ${y}px;
+                        background: rgba(255, 255, 255, 0.3);
+                        border-radius: 50%;
+                        transform: scale(0);
+                        animation: ripple 0.6s linear;
+                        pointer-events: none;
+                    `;
+
+                    this.style.position = 'relative';
+                    this.style.overflow = 'hidden';
+                    this.appendChild(ripple);
+
+                    setTimeout(() => {
+                        ripple.remove();
+                    }, 600);
+                });
+            });
+        });
+
+        // Add ripple animation CSS
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes ripple {
+                to {
+                    transform: scale(4);
+                    opacity: 0;
+                }
+            }
+        `;
+        document.head.appendChild(style);
+    </script>
+<%-include("../../views/parsuals/user/footer")%>

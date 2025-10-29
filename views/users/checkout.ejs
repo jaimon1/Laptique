@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Checkout - LapTique</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/css/checkout.css">
+</head>
+
+<body>
+    <%-include("../../views/parsuals/user/header")%>
+     <div style="margin-top: 70px;"></div>
+    <!-- Checkout Header -->
+    <div class="checkout-header">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <h1 class="mb-0">
+                        <i class="fas fa-credit-card me-3"></i>Checkout
+                    </h1>
+                    <p class="mb-0 opacity-75">Complete your order</p>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <a href="/cart" class="btn btn-light">
+                        <i class="fas fa-arrow-left me-2"></i>Back to Cart
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <% if (checkoutError) { %>
+            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                <i class="fas fa-exclamation-triangle me-2"></i>
+                <%= checkoutError %>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        <% } %>
+
+        <div class="row">
+            <!-- Left Column - Address & Payment -->
+            <div class="col-lg-8">
+                <!-- Delivery Address Section -->
+                <div class="checkout-card">
+                    <h4 class="section-title">
+                        <i class="fas fa-map-marker-alt me-2"></i>Delivery Address
+                    </h4>
+
+                    <!-- Add New Address Button -->
+                    <div class="add-address-btn" data-bs-toggle="modal" data-bs-target="#addAddressModal">
+                        <i class="fas fa-plus-circle fa-2x mb-2"></i>
+                        <h6>Add New Address</h6>
+                        <p class="mb-0 text-muted">Click to add a new delivery address</p>
+                    </div>
+
+                    <!-- Existing Addresses -->
+                    <div id="addressList">
+                        <% if (addresses && addresses.length > 0) { %>
+                            <% addresses.forEach((address, index) => { %>
+                                <div class="address-card <%= address.isDefault || (defaultAddress && address._id.toString() === defaultAddress._id.toString()) ? 'selected' : '' %>" 
+                                     data-address-id="<%= address._id %>">
+                                    <% if (address.isDefault) { %>
+                                        <span class="default-badge">Default</span>
+                                    <% } %>
+                                    <div class="address-details">
+                                        <h6><%= address.name %></h6>
+                                        <p><strong><%= address.addressType %></strong></p>
+                                        <p><%= address.landmark %>, <%= address.city %>, <%= address.state %></p>
+                                        <p><i class="fas fa-phone me-1"></i> <%= address.phone %></p>
+                                        <% if (address.altPhone && address.altPhone !== address.phone) { %>
+                                            <p><i class="fas fa-phone me-1"></i> <%= address.altPhone %> (Alt)</p>
+                                        <% } %>
+                                    </div>
+                                </div>
+                            <% }) %>
+                        <% } else { %>
+                            <div class="text-center py-4">
+                                <i class="fas fa-map-marker-alt fa-3x text-muted mb-3"></i>
+                                <h5 class="text-muted">No addresses found</h5>
+                                <p class="text-muted">Please add a delivery address to continue</p>
+                            </div>
+                        <% } %>
+                    </div>
+                </div>
+
+                <!-- Payment Method Section -->
+                <div class="checkout-card">
+                    <h4 class="section-title">
+                        <i class="fas fa-credit-card me-2"></i>Payment Method
+                    </h4>
+
+                    <div class="payment-method selected" data-payment="COD">
+                        <div class="d-flex align-items-center">
+                            <div class="me-3">
+                                <i class="fas fa-money-bill-wave fa-2x text-success"></i>
+                            </div>
+                            <div>
+                                <h6 class="mb-1">Cash on Delivery</h6>
+                                <p class="mb-0 text-muted">Pay when your order is delivered</p>
+                            </div>
+                            <div class="ms-auto">
+                                <i class="fas fa-check-circle text-success"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="payment-method" data-payment="ONLINE">
+                        <div class="d-flex align-items-center">
+                            <div class="me-3">
+                                <i class="fas fa-credit-card fa-2x text-primary"></i>
+                            </div>
+                            <div>
+                                <h6 class="mb-1">Online Payment</h6>
+                                <p class="mb-0 text-muted">Pay securely via UPI, Cards, Net Banking</p>
+                            </div>
+                            <div class="ms-auto">
+                                <i class="fas fa-shield-alt text-primary"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="payment-method" data-payment="WALLET">
+                        <div class="d-flex align-items-center">
+                            <div class="me-3">
+                                <i class="fas fa-wallet fa-2x text-warning"></i>
+                            </div>
+                            <div>
+                                <h6 class="mb-1">Pay with Wallet</h6>
+                                <p class="mb-0 text-muted">Use your wallet balance for instant checkout</p>
+                            </div>
+                            <div class="ms-auto">
+                                <i class="fas fa-bolt text-warning"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Coupon Section -->
+                <div class="checkout-card">
+                    <h4 class="section-title">
+                        <i class="fas fa-tags me-2"></i>Apply Coupon
+                    </h4>
+
+                    <div class="coupon-section">
+                        <div class="row align-items-end">
+                            <div class="col-md-8">
+                                <label for="couponCode" class="form-label">Coupon Code</label>
+                                <input type="text" class="form-control coupon-input" id="couponCode" 
+                                       placeholder="Enter coupon code" maxlength="20">
+                            </div>
+                            <div class="col-md-4">
+                                <button class="btn apply-coupon-btn w-100" id="applyCouponBtn">
+                                    <i class="fas fa-tag me-2"></i>Apply
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="couponApplied" class="coupon-applied" style="display: none;">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <i class="fas fa-check-circle text-success me-2"></i>
+                                    <strong>Coupon Applied: <span id="appliedCouponCode"></span></strong>
+                                    <br>
+                                    <small class="text-success">You saved ₹<span id="couponDiscount">0</span></small>
+                                </div>
+                                <button class="btn btn-sm btn-outline-danger" id="removeCouponBtn">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <% if (availableCoupons && availableCoupons.length > 0) { %>
+                            <div class="mt-3">
+                                <h6 class="text-success">Available Coupons:</h6>
+                                <div class="row">
+                                    <% availableCoupons.forEach(coupon => { %>
+                                        <div class="col-md-6 mb-2">
+                                            <div class="border rounded p-2 bg-light">
+                                                <strong class="text-primary"><%= coupon.name %></strong>
+                                                <br>
+                                                <small class="text-muted">
+                                                    Save ₹<%= coupon.offerPrice %> on orders above ₹<%= coupon.minimumPrice %>
+                                                </small>
+                                                <button class="btn btn-sm btn-outline-primary ms-2 use-coupon-btn" 
+                                                        data-coupon="<%= coupon.name %>">
+                                                    Use
+                                                </button>
+                                            </div>
+                                        </div>
+                                    <% }) %>
+                                </div>
+                            </div>
+                        <% } %>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column - Order Summary -->
+            <div class="col-lg-4">
+                <div class="order-summary">
+                    <h4 class="section-title">
+                        <i class="fas fa-receipt me-2"></i>Order Summary
+                    </h4>
+
+                    <!-- Products List -->
+                    <div class="mb-3">
+                        <% cartItems.forEach(item => { %>
+                            <div class="product-item d-flex align-items-center">
+                                <div class="me-3">
+                                    <img src="/uploads/re-images/<%= item.product.ProductImages[0] %>" 
+                                         alt="<%= item.product.productName %>" 
+                                         class="product-image">
+                                </div>
+                                <div class="flex-grow-1">
+                                    <div class="product-details">
+                                        <h6><%= item.product.productName %></h6>
+                                        <div class="product-variant">
+                                            <i class="fas fa-microchip me-1"></i>
+                                            <%= item.variant.storage %>
+                                        </div>
+                                        <div class="product-price">
+                                            ₹<%= item.variant.salePrice.toLocaleString() %>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="quantity-badge">
+                                    <%= item.quantity %>
+                                </div>
+                            </div>
+                        <% }) %>
+                    </div>
+
+                    <!-- Price Breakdown -->
+                    <div class="summary-row">
+                        <span>Subtotal (<%= totalItems %> items):</span>
+                        <span>₹<span id="orderSubtotal"><%= subtotal.toLocaleString() %></span></span>
+                    </div>
+
+                    <div class="summary-row discount" id="discountRow" style="display: none;">
+                        <span>Discount:</span>
+                        <span>-₹<span id="orderDiscount">0</span></span>
+                    </div>
+
+                    <div class="summary-row">
+                        <span>Tax (GST 18%):</span>
+                        <span>₹<span id="orderTax"><%= tax.toLocaleString() %></span></span>
+                    </div>
+
+                    <div class="summary-row">
+                        <span>Shipping:</span>
+                        <span id="shippingText">
+                            <% if (shippingFee === 0) { %>
+                                <span class="text-success">Free</span>
+                            <% } else { %>
+                                ₹<span id="orderShipping"><%= shippingFee %></span>
+                            <% } %>
+                        </span>
+                    </div>
+
+                    <div class="summary-row total">
+                        <span>Total:</span>
+                        <span>₹<span id="orderTotal"><%= total.toLocaleString() %></span></span>
+                    </div>
+
+                    <button class="place-order-btn mt-3" id="placeOrderBtn" 
+                            <%= addresses.length === 0 ? 'disabled' : '' %>>
+                        <% if (addresses.length === 0) { %>
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            Add Address to Continue
+                        <% } else { %>
+                            <i class="fas fa-shopping-bag me-2"></i>
+                            Place Order
+                        <% } %>
+                    </button>
+
+                    <div class="mt-3 text-center">
+                        <small class="text-muted">
+                            <i class="fas fa-shield-alt me-1"></i>
+                            Secure checkout with SSL encryption
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Address Modal -->
+    <div class="modal fade" id="addAddressModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="fas fa-plus-circle me-2"></i>Add New Address
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="addAddressForm">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="addressName" class="form-label">Full Name *</label>
+                                <input type="text" class="form-control" id="addressName" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="addressPhone" class="form-label">Phone Number *</label>
+                                <input type="tel" class="form-control" id="addressPhone" required>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="addressAltPhone" class="form-label">Alternate Phone</label>
+                                <input type="tel" class="form-control" id="addressAltPhone">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="addressType" class="form-label">Address Type *</label>
+                                <select class="form-control" id="addressType" required>
+                                    <option value="">Select Type</option>
+                                    <option value="Home">Home</option>
+                                    <option value="Office">Office</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="addressCity" class="form-label">City *</label>
+                                <input type="text" class="form-control" id="addressCity" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="addressState" class="form-label">State *</label>
+                                <input type="text" class="form-control" id="addressState" required>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="addressLandmark" class="form-label">Address/Landmark *</label>
+                            <textarea class="form-control" id="addressLandmark" rows="3" required 
+                                      placeholder="House/Flat no, Building name, Street, Area"></textarea>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="setAsDefault">
+                            <label class="form-check-label" for="setAsDefault">
+                                Set as default address
+                            </label>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" id="saveAddressBtn">
+                        <i class="fas fa-save me-2"></i>Save Address
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let selectedAddressId = '<%= defaultAddress ? defaultAddress._id : "" %>';
+        let selectedPaymentMethod = 'COD';
+        let appliedCoupon = null;
+        let currentPricing = {
+            subtotal: <%= subtotal %>,
+            discount: 0,
+            tax: <%= tax %>,
+            shippingFee: <%= shippingFee %>,
+            total: <%= total %>
+        };
+
+        document.addEventListener('DOMContentLoaded', function() {
+            // Address selection
+            document.querySelectorAll('.address-card').forEach(card => {
+                card.addEventListener('click', function() {
+                    // Remove selected class from all cards
+                    document.querySelectorAll('.address-card').forEach(c => c.classList.remove('selected'));
+                    
+                    // Add selected class to clicked card
+                    this.classList.add('selected');
+                    selectedAddressId = this.dataset.addressId;
+                    
+                    // Enable place order button if address is selected
+                    updatePlaceOrderButton();
+                });
+            });
+
+            // Payment method selection (currently only COD)
+            document.querySelectorAll('.payment-method').forEach(method => {
+                method.addEventListener('click', function() {
+                    if (this.style.opacity === '0.5') return; // Disabled
+                    
+                    document.querySelectorAll('.payment-method').forEach(m => m.classList.remove('selected'));
+                    this.classList.add('selected');
+                    selectedPaymentMethod = this.dataset.payment;
+                });
+            });
+
+            // Coupon functionality
+            document.getElementById('applyCouponBtn').addEventListener('click', applyCoupon);
+            document.getElementById('removeCouponBtn').addEventListener('click', removeCoupon);
+            
+            // Use coupon buttons
+            document.querySelectorAll('.use-coupon-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const couponCode = this.dataset.coupon;
+                    document.getElementById('couponCode').value = couponCode;
+                    applyCoupon();
+                });
+            });
+
+            // Add address form
+            document.getElementById('saveAddressBtn').addEventListener('click', saveAddress);
+
+            // Place order
+            document.getElementById('placeOrderBtn').addEventListener('click', placeOrder);
+
+            // Enter key for coupon
+            document.getElementById('couponCode').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    applyCoupon();
+                }
+            });
+        });
+
+        async function applyCoupon() {
+            const couponCode = document.getElementById('couponCode').value.trim();
+            if (!couponCode) {
+                showAlert('Please enter a coupon code', 'warning');
+                return;
+            }
+
+            const btn = document.getElementById('applyCouponBtn');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Applying...';
+            btn.disabled = true;
+
+            try {
+                const response = await fetch('/checkout/apply-coupon', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ couponCode })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    appliedCoupon = data.coupon;
+                    currentPricing = data.pricing;
+                    
+                    // Update UI
+                    document.getElementById('appliedCouponCode').textContent = data.coupon.code;
+                    document.getElementById('couponDiscount').textContent = data.coupon.discount.toLocaleString();
+                    document.getElementById('couponApplied').style.display = 'block';
+                    document.getElementById('couponCode').value = '';
+                    
+                    updatePricingDisplay();
+                    showAlert(data.message, 'success');
+                } else {
+                    showAlert(data.message, 'error');
+                }
+            } catch (error) {
+                console.error('Error applying coupon:', error);
+                showAlert('Failed to apply coupon', 'error');
+            } finally {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }
+        }
+
+        async function removeCoupon() {
+            try {
+                const response = await fetch('/checkout/remove-coupon', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    appliedCoupon = null;
+                    currentPricing = data.pricing;
+                    
+                    // Update UI
+                    document.getElementById('couponApplied').style.display = 'none';
+                    updatePricingDisplay();
+                    showAlert(data.message, 'success');
+                } else {
+                    showAlert(data.message, 'error');
+                }
+            } catch (error) {
+                console.error('Error removing coupon:', error);
+                showAlert('Failed to remove coupon', 'error');
+            }
+        }
+
+        function updatePricingDisplay() {
+            document.getElementById('orderSubtotal').textContent = currentPricing.subtotal.toLocaleString();
+            document.getElementById('orderTax').textContent = currentPricing.tax.toLocaleString();
+            document.getElementById('orderTotal').textContent = currentPricing.total.toLocaleString();
+
+            const discountRow = document.getElementById('discountRow');
+            if (currentPricing.discount > 0) {
+                document.getElementById('orderDiscount').textContent = currentPricing.discount.toLocaleString();
+                discountRow.style.display = 'flex';
+            } else {
+                discountRow.style.display = 'none';
+            }
+
+            // Update shipping
+            const shippingText = document.getElementById('shippingText');
+            if (currentPricing.shippingFee === 0) {
+                shippingText.innerHTML = '<span class="text-success">Free</span>';
+            } else {
+                shippingText.innerHTML = `₹<span id="orderShipping">${currentPricing.shippingFee}</span>`;
+            }
+        }
+
+        async function saveAddress() {
+            const form = document.getElementById('addAddressForm');
+            const formData = new FormData(form);
+            
+            const addressData = {
+                name: document.getElementById('addressName').value.trim(),
+                phone: document.getElementById('addressPhone').value.trim(),
+                altPhone: document.getElementById('addressAltPhone').value.trim(),
+                addressType: document.getElementById('addressType').value,
+                city: document.getElementById('addressCity').value.trim(),
+                state: document.getElementById('addressState').value.trim(),
+                landmark: document.getElementById('addressLandmark').value.trim(),
+                isDefault: document.getElementById('setAsDefault').checked
+            };
+
+            // Validate required fields
+            if (!addressData.name || !addressData.phone || !addressData.addressType || 
+                !addressData.city || !addressData.state || !addressData.landmark) {
+                showAlert('Please fill all required fields', 'warning');
+                return;
+            }
+
+            const btn = document.getElementById('saveAddressBtn');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Saving...';
+            btn.disabled = true;
+
+            try {
+                const response = await fetch('/checkout/add-address', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(addressData)
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    // Close modal
+                    const modal = bootstrap.Modal.getInstance(document.getElementById('addAddressModal'));
+                    modal.hide();
+                    
+                    // Reload page to show new address
+                    location.reload();
+                } else {
+                    showAlert(data.message, 'error');
+                }
+            } catch (error) {
+                console.error('Error saving address:', error);
+                showAlert('Failed to save address', 'error');
+            } finally {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }
+        }
+
+        async function placeOrder() {
+            if (!selectedAddressId) {
+                showAlert('Please select a delivery address', 'warning');
+                return;
+            }
+
+            if (!selectedPaymentMethod) {
+                showAlert('Please select a payment method', 'warning');
+                return;
+            }
+
+            const btn = document.getElementById('placeOrderBtn');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Processing...';
+            btn.disabled = true;
+
+            try {
+                if (selectedPaymentMethod === 'COD' || selectedPaymentMethod === 'WALLET') {
+                    const orderData = {
+                        addressId: selectedAddressId,
+                        paymentMethod: selectedPaymentMethod,
+                        couponCode: appliedCoupon ? appliedCoupon.code : null
+                    };
+
+                    const response = await fetch('/checkout/place-order', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(orderData)
+                    });
+
+                    const data = await response.json();
+                    if (data.success) {
+                        window.location.href = `/order-success/${data.orderId}`;
+                    } else {
+                        showAlert(data.message || 'Failed to place order', 'error');
+                    }
+                } else if (selectedPaymentMethod === 'ONLINE') {
+                    // Create Razorpay order
+                    const response = await fetch('/payment/razorpay/create-order', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            addressId: selectedAddressId,
+                            couponCode: appliedCoupon ? appliedCoupon.code : null
+                        })
+                    });
+
+                    const data = await response.json();
+                    if (!data.success) {
+                        showAlert(data.message || 'Failed to start online payment', 'error');
+                        return;
+                    }
+
+                    const options = {
+                        key: data.keyId,
+                        amount: data.amount,
+                        currency: data.currency,
+                        name: 'LapTique',
+                        description: `Order ${data.orderNumber}`,
+                        order_id: data.razorpayOrderId,
+                        handler: async function (response) {
+                            try {
+                                const verifyRes = await fetch('/payment/razorpay/verify', {
+                                    method: 'POST',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    body: JSON.stringify({
+                                        razorpay_order_id: response.razorpay_order_id,
+                                        razorpay_payment_id: response.razorpay_payment_id,
+                                        razorpay_signature: response.razorpay_signature,
+                                        orderId: data.orderId
+                                    })
+                                });
+                                const verifyData = await verifyRes.json();
+                                if (verifyData.success) {
+                                    window.location.href = verifyData.redirectUrl;
+                                } else if (verifyData.redirectUrl) {
+                                    window.location.href = verifyData.redirectUrl;
+                                } else {
+                                    showAlert(verifyData.message || 'Payment verification failed', 'error');
+                                }
+                            } catch (err) {
+                                console.error('Verification error:', err);
+                                showAlert('Payment verification failed', 'error');
+                            }
+                        },
+                        modal: {
+                            ondismiss: function () {
+                                // User closed the payment modal; redirect to failure page for the order
+                                if (data.orderId) {
+                                    window.location.href = `/payment-failed/${data.orderId}`;
+                                }
+                            }
+                        },
+                        prefill: {
+                            name: '<%= (user && user.name) ? user.name : "" %>',
+                            email: '<%= (user && user.email) ? user.email : "" %>',
+                            contact: '<%= (defaultAddress && defaultAddress.phone) ? defaultAddress.phone : "" %>'
+                        },
+                        notes: {
+                            orderId: data.orderId
+                        },
+                        theme: { color: '#0d6efd' }
+                    };
+
+                    const rzp = new Razorpay(options);
+                    rzp.open();
+                }
+            } catch (error) {
+                console.error('Error processing order:', error);
+                showAlert('Something went wrong while processing your order', 'error');
+            } finally {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }
+        }
+
+        function updatePlaceOrderButton() {
+            const btn = document.getElementById('placeOrderBtn');
+            if (selectedAddressId) {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-shopping-bag me-2"></i>Place Order';
+            } else {
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fas fa-exclamation-triangle me-2"></i>Select Address to Continue';
+            }
+        }
+
+        function showAlert(message, type) {
+            const alertDiv = document.createElement('div');
+            alertDiv.className = `alert alert-${type === 'error' ? 'danger' : type} alert-dismissible fade show position-fixed`;
+            alertDiv.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
+            alertDiv.innerHTML = `
+                ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            `;
+
+            document.body.appendChild(alertDiv);
+
+            setTimeout(() => {
+                if (alertDiv.parentNode) {
+                    alertDiv.remove();
+                }
+            }, 5000);
+        }
+
+        // Clear form when modal is hidden
+        document.getElementById('addAddressModal').addEventListener('hidden.bs.modal', function() {
+            document.getElementById('addAddressForm').reset();
+        });
+    </script>
+
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+    <%-include("../../views/parsuals/user/footer")%>
+</body>
+</html>
