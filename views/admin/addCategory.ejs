@@ -1,38 +1,50 @@
 <%-include("../../views/parsuals/admin/header")%>
-    <div class="col-md-10 p-5">
-        <div class="card p-4">
-            <% if(category) { %>
-                <h5>Update Category</h5>
-                <% } else { %>
-                    <h5>Add New Category</h5>
-                    <% } %>
+    <div class="col-md-10 p-0">
+        <div class="topbar">
+            <h4><% if(category) { %>Update Category<% } else { %>Add New Category<% } %></h4>
+        </div>
+        <div class="p-4">
+            <div class="card p-4">
+                <h5 class="mb-4">
+                    <i class="fas fa-<% if(category) { %>edit<% } else { %>plus<% } %> me-2"></i>
+                    <% if(category) { %>Update Category Details<% } else { %>Category Information<% } %>
+                </h5>
                         <form id="categoryForm" class="mt-3" onsubmit="return handleFormSubmission(event)">
-                            <div class="col-md-6 mb-3">
-                                <% if (category) { %>
-                                    <input type="hidden" id="id" name="id" value="<%= category._id %>">
-                                    <% } %>
-                                        <label for="categoryName" class="form-label">Category Name</label>
-                                        <input type="text" id="categoryName" name="categoryName" class="form-control"
-                                            placeholder="Enter category name"
-                                            value="<%= category? category.name : '' %>" />
-                                        <div class="error" id="name-Error"></div>
+                            <% if (category) { %>
+                                <input type="hidden" id="id" name="id" value="<%= category._id %>">
+                            <% } %>
+                            <div class="mb-4">
+                                <label for="categoryName" class="form-label">Category Name</label>
+                                <input type="text" id="categoryName" name="categoryName" class="form-control"
+                                    placeholder="Enter category name"
+                                    value="<%= category? category.name : '' %>" />
+                                <div class="error" id="name-Error" style="color: var(--danger-color); font-size: 13px; margin-top: 5px;"></div>
                             </div>
-                            <div class="col-12 mb-3">
+                            <div class="mb-4">
                                 <label for="description" class="form-label">Description</label>
-                                <textarea id="description" name="description" rows="3" class="form-control"
+                                <textarea id="description" name="description" rows="4" class="form-control"
                                     placeholder="Enter category description"><%= category? category.description : '' %></textarea>
-                                <div class="error" id="description-Error"></div>
+                                <div class="error" id="description-Error" style="color: var(--danger-color); font-size: 13px; margin-top: 5px;"></div>
                             </div>
-                            <% if(category) { %>
-                                <button type="submit" class="btn btn-primary mt-3">Update Category</button>
+                            <div class="d-flex gap-3">
+                                <% if(category) { %>
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fas fa-save me-2"></i>Update Category
+                                    </button>
                                 <% } else { %>
-                                    <button type="submit" class="btn btn-primary mt-3">Add Category</button>
-                                    <% } %>
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fas fa-plus me-2"></i>Add Category
+                                    </button>
+                                <% } %>
+                                <a href="/admin/category" class="btn btn-secondary">
+                                    <i class="fas fa-arrow-left me-2"></i>Back to List
+                                </a>
+                            </div>
                         </form>
+            </div>
         </div>
     </div>
     </div>
-
     </div>
 
     <script>

@@ -2,17 +2,22 @@
 
     <!-- Main Content -->
     <div class="col-md-10 p-0">
-        <div class="topbar d-flex justify-content-between align-items-center">
-            <h4 class="m-0">Users Management</h4>
-            <form action="/admin/users" method="GET" class="d-flex w-25">
-                <input type="text" name="search" class="form-control me-2" placeholder="Search Users..."
-                    value="<%= search || '' %>">
-                <button type="submit" class="btn btn-primary">Search</button>
-            </form>
+        <div class="topbar">
+            <div class="d-flex justify-content-between align-items-center w-100">
+                <h4>User Management</h4>
+                <form action="/admin/users" method="GET" class="d-flex">
+                    <input type="text" name="search" class="form-control me-2" placeholder="Search Users..." style="width: 300px;"
+                        value="<%= search || '' %>">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-search"></i>
+                    </button>
+                </form>
+            </div>
         </div>
 
         <div class="p-4">
-            <div class="card p-3">
+            <div class="card p-4">
+                <h5 class="mb-4"><i class="fas fa-users me-2"></i>User List</h5>
                 <table class="table table-hover align-middle">
                     <thead class="table-light">
                         <tr>

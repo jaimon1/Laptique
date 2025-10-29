@@ -11,17 +11,25 @@
 <body>
     <%-include("../../views/parsuals/admin/header")%>
 
-        <div class="col-md-10">
-            <div class="container py-4">
-                <div class="topbar d-flex justify-content-between align-items-center">
-                    <a href="/admin/addProduct" class="btn btn-primary">Add Product</a>
-                    <h4 class="m-0">Product Management</h4>
-                    <form action="/admin/loadProduct" method="GET" class="d-flex w-25">
-                        <input type="text" name="search" class="form-control me-2" placeholder="Search Products..."
-                            value="<%= search || '' %>">
-                        <button type="submit" class="btn btn-primary">Search</button>
-                    </form>
+        <div class="col-md-10 p-0">
+            <div class="topbar">
+                <div class="d-flex justify-content-between align-items-center w-100">
+                    <h4>Product Management</h4>
+                    <div class="d-flex gap-3 align-items-center">
+                        <form action="/admin/loadProduct" method="GET" class="d-flex">
+                            <input type="text" name="search" class="form-control me-2" placeholder="Search Products..." style="width: 300px;"
+                                value="<%= search || '' %>">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-search"></i>
+                            </button>
+                        </form>
+                        <a href="/admin/addProduct" class="btn btn-primary">
+                            <i class="fas fa-plus me-2"></i>Add Product
+                        </a>
+                    </div>
                 </div>
+            </div>
+            <div class="container-fluid py-4">
                 <div class="table-responsive">
                     <table class="table table-bordered align-middle">
                         <thead class="table-light">

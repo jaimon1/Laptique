@@ -1,222 +1,113 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Add Coupon | Admin</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-  <style>
-    :root {
-      --sidebar-bg: #2c3e50;
-      --sidebar-hover: #34495e;
-      --topbar-bg: #ffffff;
-      --content-bg: #f8f9fa;
-      --primary-btn: #3498db;
-      --primary-btn-hover: #2980b9;
-      --card-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.05);
-    }
+<%-include("../../views/parsuals/admin/header")%>
 
-    body {
-      margin: 0;
-      font-family: 'Inter', sans-serif;
-      background-color: var(--content-bg);
-      display: flex;
-      min-height: 100vh;
-    }
-
-    .sidebar {
-      background-color: var(--sidebar-bg);
-      width: 250px;
-      height: 100vh;
-      color: white;
-      display: flex;
-      flex-direction: column;
-      padding: 20px 0;
-      box-shadow: 2px 0 10px rgba(0, 0, 0, 0.1);
-      position: fixed;
-      z-index: 1000;
-    }
-
-    .sidebar h2 {
-      font-weight: 700;
-      font-size: 1.5rem;
-      padding: 0 20px 20px;
-      margin: 0;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-    }
-
-    .sidebar .nav-link {
-      color: rgba(255, 255, 255, 0.8);
-      padding: 10px 20px;
-      margin: 5px 0;
-      font-weight: 500;
-      border-left: 3px solid transparent;
-      transition: all 0.3s ease;
-      text-decoration: none;
-    }
-
-    .sidebar .nav-link:hover,
-    .sidebar .nav-link.active {
-      color: white;
-      background-color: var(--sidebar-hover);
-      border-left: 3px solid #ffffff;
-    }
-
-    .main {
-      flex: 1;
-      margin-left: 250px;
-      padding: 20px;
-    }
-
-    .topbar {
-      height: 60px;
-      background-color: var(--topbar-bg);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 20px;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
-      position: sticky;
-      top: 0;
-      z-index: 100;
-    }
-
-    .content {
-      margin-top: 20px;
-      padding: 25px;
-      background-color: white;
-      border-radius: 8px;
-      box-shadow: var(--card-shadow);
-    }
-
-    .btn-primary {
-      background-color: var(--primary-btn);
-      border: none;
-      font-weight: 600;
-      transition: all 0.3s;
-    }
-
-    .btn-primary:hover {
-      background-color: var(--primary-btn-hover);
-      transform: translateY(-1px);
-    }
-
-    .form-label {
-      font-weight: 600;
-      color: #2c3e50;
-    }
-
-    .error-text {
-      color: #e74c3c;
-      font-size: 0.9rem;
-    }
-
-    @media (max-width: 768px) {
-      .sidebar {
-        width: 100%;
-        height: auto;
-        position: relative;
-      }
-
-      .main {
-        margin-left: 0;
-      }
-    }
-  </style>
-</head>
-
-<body>
-  <!-- Sidebar -->
-  <div class="sidebar">
-    <h2>Admin Panel</h2>
-    <a href="/admin/dashboard" class="nav-link"><i class="bi bi-speedometer2"></i> Dashboard</a>
-    <a href="/admin/products" class="nav-link"><i class="bi bi-laptop"></i> Products</a>
-    <a href="/admin/coupons" class="nav-link active"><i class="bi bi-ticket-detailed"></i> Coupons</a>
-    <a href="/admin/logout" class="nav-link"><i class="bi bi-box-arrow-right"></i> Logout</a>
-  </div>
-
-  <!-- Main -->
-  <div class="main">
+<div class="col-md-10 p-0">
     <div class="topbar">
-      <h5 class="m-0 fw-bold">Create New Coupon</h5>
+        <h4>Create New Coupon</h4>
     </div>
+    
+    <div class="p-4">
+        <div class="card p-4">
+            <h5 class="mb-4"><i class="fas fa-ticket-alt me-2"></i>Coupon Information</h5>
+            
+            <form id="couponForm" action="/admin/coupons/add" method="POST">
+                <div class="row">
+                    <div class="col-md-6 mb-4">
+                        <label class="form-label">Coupon Code *</label>
+                        <input type="text" class="form-control" name="name" placeholder="WELCOME10" required />
+                        <small class="text-muted">Use uppercase letters and numbers</small>
+                    </div>
 
-    <div class="content">
-      <form id="couponForm" action="/admin/coupons/add" method="POST">
-        <div class="row g-3">
-          <div class="col-md-6">
-            <label class="form-label">Coupon Code *</label>
-            <input type="text" class="form-control" name="name" placeholder="WELCOME10" required />
-          </div>
+                    <div class="col-md-6 mb-4">
+                        <label class="form-label">Expiry Date *</label>
+                        <input type="date" class="form-control" name="expireOn" required />
+                    </div>
 
-          <div class="col-md-6">
-            <label class="form-label">Expiry Date *</label>
-            <input type="date" class="form-control" name="expireOn" required />
-          </div>
+                    <div class="col-md-6 mb-4">
+                        <label class="form-label">Discount Type *</label>
+                        <select class="form-select" name="discountType" required>
+                            <option value="">Select Type</option>
+                            <option value="percentage">Percentage</option>
+                            <option value="fixed">Fixed Amount</option>
+                        </select>
+                    </div>
 
-          <div class="col-md-6">
-            <label class="form-label">Discount Type *</label>
-            <select class="form-select" name="discountType" required>
-              <option value="">Select Type</option>
-              <option value="percentage">Percentage</option>
-              <option value="fixed">Fixed</option>
-            </select>
-          </div>
+                    <div class="col-md-6 mb-4">
+                        <label class="form-label">Discount Value *</label>
+                        <input type="number" class="form-control" name="discountValue" placeholder="10" min="1" required />
+                        <small class="text-muted">Enter percentage or fixed amount</small>
+                    </div>
 
-          <div class="col-md-6">
-            <label class="form-label">Discount Value *</label>
-            <input type="number" class="form-control" name="discountValue" placeholder="10" min="1" required />
-          </div>
+                    <div class="col-md-6 mb-4">
+                        <label class="form-label">Minimum Purchase Amount *</label>
+                        <input type="number" class="form-control" name="minimumPrice" placeholder="1000" min="1" required />
+                        <small class="text-muted">Minimum cart value to apply coupon</small>
+                    </div>
 
-          <div class="col-md-6">
-            <label class="form-label">Minimum Purchase Amount *</label>
-            <input type="number" class="form-control" name="minimumPrice" placeholder="1000" min="1" required />
-          </div>
+                    <div class="col-md-6 mb-4">
+                        <label class="form-label">Usage Limit</label>
+                        <input type="number" class="form-control" name="usageLimit" placeholder="100" min="1" />
+                        <small class="text-muted">Maximum number of times coupon can be used</small>
+                    </div>
 
-          <div class="col-md-6">
-            <label class="form-label">Usage Limit</label>
-            <input type="number" class="form-control" name="usageLimit" placeholder="1" min="1" />
-          </div>
+                    <div class="col-12 mb-4">
+                        <label class="form-label">Description</label>
+                        <textarea class="form-control" name="description" rows="4" placeholder="Enter coupon description..."></textarea>
+                    </div>
 
-          <div class="col-12">
-            <label class="form-label">Description</label>
-            <textarea class="form-control" name="description" rows="3" placeholder="Enter description..."></textarea>
-          </div>
+                    <div class="col-12">
+                        <div class="d-flex gap-3">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-plus me-2"></i>Create Coupon
+                            </button>
+                            <a href="/admin/loadCoupon" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left me-2"></i>Back to List
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </form>
 
-          <div class="col-12 d-flex justify-content-end mt-3">
-            <button type="submit" class="btn btn-primary px-4">Create Coupon</button>
-          </div>
+            <div id="errorBox" class="mt-3"></div>
         </div>
-      </form>
-
-      <div id="errorBox" class="mt-3"></div>
     </div>
-  </div>
+</div>
+</div>
+</div>
 
-  <script>
+<script>
     document.getElementById("couponForm").addEventListener("submit", function (e) {
-      const form = e.target;
-      const expireDate = new Date(form.expireOn.value);
-      const today = new Date();
+        const form = e.target;
+        const expireDate = new Date(form.expireOn.value);
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
 
-      if (expireDate <= today) {
-        e.preventDefault();
-        showError("Expiry date must be in the future.");
-      }
+        if (expireDate <= today) {
+            e.preventDefault();
+            showError("Expiry date must be in the future.");
+            return;
+        }
 
-      const discountValue = parseFloat(form.discountValue.value);
-      const minimumPrice = parseFloat(form.minimumPrice.value);
-      if (discountValue <= 0 || minimumPrice <= 0) {
-        e.preventDefault();
-        showError("Discount value and minimum price must be greater than zero.");
-      }
+        const discountValue = parseFloat(form.discountValue.value);
+        const minimumPrice = parseFloat(form.minimumPrice.value);
+        
+        if (discountValue <= 0) {
+            e.preventDefault();
+            showError("Discount value must be greater than zero.");
+            return;
+        }
+        
+        if (minimumPrice <= 0) {
+            e.preventDefault();
+            showError("Minimum price must be greater than zero.");
+            return;
+        }
     });
 
     function showError(msg) {
-      const box = document.getElementById("errorBox");
-      box.innerHTML = `<div class="alert alert-danger">${msg}</div>`;
-      window.scrollTo({ top: 0, behavior: "smooth" });
+        const box = document.getElementById("errorBox");
+        box.innerHTML = `<div class="alert alert-danger"><i class="fas fa-exclamation-circle me-2"></i>${msg}</div>`;
+        window.scrollTo({ top: 0, behavior: "smooth" });
     }
-  </script>
-</body>
-</html>
+</script>
+
+<%-include("../../views/parsuals/admin/footer")%>

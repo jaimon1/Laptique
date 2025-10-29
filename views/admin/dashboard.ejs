@@ -1,35 +1,83 @@
 <%-include("../../views/parsuals/admin/header")%>
     <!-- Main Content -->
     <div class="col-md-10 p-0">
-        <div class="topbar d-flex justify-content-between align-items-center">
-            <h4 class="m-0">Dashboard</h4>
+        <div class="topbar">
+            <h4>Dashboard Overview</h4>
             <input type="text" class="form-control w-25" placeholder="Search...">
         </div>
 
         <div class="p-4">
+            <!-- Stats Cards -->
             <div class="row g-4 mb-4">
                 <div class="col-md-3">
-                    <div class="card p-3 text-center">
+                    <div class="card p-4 text-center">
+                        <div class="d-flex align-items-center justify-content-center mb-3">
+                            <div style="width: 50px; height: 50px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 12px; display: flex; align-items: center; justify-content: center;">
+                                <i class="fas fa-users" style="color: white; font-size: 24px;"></i>
+                            </div>
+                        </div>
                         <h6>Total Users</h6>
                         <h3 class="text-primary">10,583</h3>
+                        <small class="text-muted">+12% from last month</small>
                     </div>
                 </div>
                 <div class="col-md-3">
-                    <div class="card p-3 text-center">
+                    <div class="card p-4 text-center">
+                        <div class="d-flex align-items-center justify-content-center mb-3">
+                            <div style="width: 50px; height: 50px; background: linear-gradient(135deg, #10b981 0%, #059669 100%); border-radius: 12px; display: flex; align-items: center; justify-content: center;">
+                                <i class="fas fa-shopping-cart" style="color: white; font-size: 24px;"></i>
+                            </div>
+                        </div>
                         <h6>Total Orders</h6>
                         <h3 class="text-success">8,538</h3>
+                        <small class="text-muted">+8% from last month</small>
                     </div>
                 </div>
                 <div class="col-md-3">
-                    <div class="card p-3 text-center">
+                    <div class="card p-4 text-center">
+                        <div class="d-flex align-items-center justify-content-center mb-3">
+                            <div style="width: 50px; height: 50px; background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); border-radius: 12px; display: flex; align-items: center; justify-content: center;">
+                                <i class="fas fa-rupee-sign" style="color: white; font-size: 24px;"></i>
+                            </div>
+                        </div>
                         <h6>Total Sales</h6>
                         <h3 class="text-warning">₹65,805</h3>
+                        <small class="text-muted">+15% from last month</small>
                     </div>
                 </div>
                 <div class="col-md-3">
-                    <div class="card p-3 text-center">
+                    <div class="card p-4 text-center">
+                        <div class="d-flex align-items-center justify-content-center mb-3">
+                            <div style="width: 50px; height: 50px; background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); border-radius: 12px; display: flex; align-items: center; justify-content: center;">
+                                <i class="fas fa-clock" style="color: white; font-size: 24px;"></i>
+                            </div>
+                        </div>
                         <h6>Pending Orders</h6>
                         <h3 class="text-danger">3,552</h3>
+                        <small class="text-muted">Needs attention</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="row g-4 mb-4">
+                <div class="col-md-12">
+                    <div class="card p-4">
+                        <h5 class="mb-3">Quick Actions</h5>
+                        <div class="d-flex gap-3 flex-wrap">
+                            <a href="/admin/addProduct" class="btn btn-primary">
+                                <i class="fas fa-plus me-2"></i>Add Product
+                            </a>
+                            <a href="/admin/orders" class="btn btn-success">
+                                <i class="fas fa-receipt me-2"></i>View Orders
+                            </a>
+                            <a href="/admin/users" class="btn btn-info">
+                                <i class="fas fa-users me-2"></i>Manage Users
+                            </a>
+                            <a href="/admin/loadCoupon" class="btn btn-warning">
+                                <i class="fas fa-tags me-2"></i>Create Coupon
+                            </a>
+                        </div>
                     </div>
                 </div>
             </div>

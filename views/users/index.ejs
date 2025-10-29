@@ -315,16 +315,19 @@
             }, 4000);
         }
 
-        // Handle add to wishlist
+        // Handle add/remove wishlist (toggle)
         async function handleAddToWishlist(event, productId) {
             event.stopPropagation();
             if (!checkAuthentication()) return;
 
             const wishlistBtn = event.currentTarget;
             const heartIcon = wishlistBtn.querySelector('i');
+            const isInWishlist = wishlistBtn.classList.contains('in-wishlist');
 
             try {
-                const response = await fetch('/wishlist/add', {
+                // Toggle: remove if already in wishlist, add if not
+                const endpoint = isInWishlist ? '/wishlist/remove' : '/wishlist/add';
+                const response = await fetch(endpoint, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ productId })
@@ -332,28 +335,34 @@
                 const data = await response.json();
 
                 if (data.success) {
-                    showAlert(data.message || 'Added to wishlist', 'success');
-                    
-                    // Add active state
-                    wishlistBtn.classList.add('in-wishlist');
-                    heartIcon.classList.remove('far');
-                    heartIcon.classList.add('fas');
-                    
-                    // Save to localStorage
-                    saveWishlistState(productId, true);
+                    if (isInWishlist) {
+                        // Remove from wishlist
+                        showAlert(data.message || 'Removed from wishlist', 'success');
+                        wishlistBtn.classList.remove('in-wishlist');
+                        heartIcon.classList.remove('fas');
+                        heartIcon.classList.add('far');
+                        removeWishlistState(productId);
+                    } else {
+                        // Add to wishlist
+                        showAlert(data.message || 'Added to wishlist', 'success');
+                        wishlistBtn.classList.add('in-wishlist');
+                        heartIcon.classList.remove('far');
+                        heartIcon.classList.add('fas');
+                        saveWishlistState(productId, true);
+                    }
                     
                     if (window.updateHeaderWishlistCount) {
                         window.updateHeaderWishlistCount(data.wishlistCount || 0);
                     }
                 } else {
-                    showAlert(data.message || 'Failed to add to wishlist', 'error');
+                    showAlert(data.message || 'Failed to update wishlist', 'error');
                     if (data.redirect) {
                         setTimeout(() => { window.location.href = data.redirect; }, 1500);
                     }
                 }
             } catch (err) {
-                console.error('Wishlist add error:', err);
-                showAlert('Failed to add to wishlist. Please try again.', 'error');
+                console.error('Wishlist error:', err);
+                showAlert('Failed to update wishlist. Please try again.', 'error');
             }
         }
 
@@ -363,6 +372,13 @@
             if (isInWishlist && !wishlistItems.includes(productId)) {
                 wishlistItems.push(productId);
             }
+            localStorage.setItem('wishlistItems', JSON.stringify(wishlistItems));
+        }
+
+        // Remove wishlist state from localStorage
+        function removeWishlistState(productId) {
+            let wishlistItems = JSON.parse(localStorage.getItem('wishlistItems') || '[]');
+            wishlistItems = wishlistItems.filter(id => id !== productId);
             localStorage.setItem('wishlistItems', JSON.stringify(wishlistItems));
         }
 

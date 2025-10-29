@@ -1,22 +1,28 @@
 <%-include("../../views/parsuals/admin/header")%>
     <!-- Main Content -->
     <div class="col-md-10 p-0">
-        <div class="topbar d-flex justify-content-between align-items-center">
-            <a href="/admin/createBrand" class="btn btn-primary">Add Brand</a>
-            <h4 class="m-0">Brand Management</h4>
-            <form action="/admin/brands" method="GET" class="d-flex w-25">
-                <input type="text" class=" p-form-control me-2 rounded " name="search" placeholder="Search Brands..."
-                    value="<%= search || '' %>">
-                <button type="submit" class="btn btn-primary">Search</button>
-            </form>
-
+        <div class="topbar">
+            <div class="d-flex justify-content-between align-items-center w-100">
+                <h4>Brand Management</h4>
+                <div class="d-flex gap-3 align-items-center">
+                    <form action="/admin/brands" method="GET" class="d-flex">
+                        <input type="text" class="form-control me-2" name="search" placeholder="Search Brands..." style="width: 300px;"
+                            value="<%= search || '' %>">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-search"></i>
+                        </button>
+                    </form>
+                    <a href="/admin/createBrand" class="btn btn-primary">
+                        <i class="fas fa-plus me-2"></i>Add Brand
+                    </a>
+                </div>
+            </div>
         </div>
 
         <div class="p-4">
-            <!-- Add Brand Form -->
             <!-- Brand List Table -->
             <div class="card p-4">
-                <h5>Brand List</h5>
+                <h5 class="mb-4"><i class="fas fa-briefcase me-2"></i>Brand List</h5>
                 <div class="table-responsive mt-3">
                     <table class="table align-middle table-hover">
                         <thead class="table-light">

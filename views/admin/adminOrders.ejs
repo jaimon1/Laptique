@@ -1,20 +1,11 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Order Management - Admin</title>
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="/adminCss/adminOrders.css">
-</head>
+<%-include("../../views/parsuals/admin/header")%>
 
-<body>
-    <!-- Admin Header -->
+<!-- Main Content -->
+<div class="col-md-10 p-0">
     <div class="admin-header">
-        <div class="container">
+        <div class="container-fluid">
             <div class="row align-items-center">
-                <div class="col-md-6">
+                <div class="col-md-8">
                     <h1 class="mb-0">
                         <i class="fas fa-shopping-bag me-3"></i>Order Management
                     </h1>
@@ -22,16 +13,16 @@
                         Manage and track all customer orders
                     </p>
                 </div>
-                <div class="col-md-6 text-md-end">
-                    <a href="/admin" class="btn btn-light">
-                        <i class="fas fa-arrow-left me-2"></i>Back to Dashboard
+                <div class="col-md-4 text-md-end">
+                    <a href="/admin/Dashboard" class="btn btn-light">
+                        <i class="fas fa-arrow-left me-2"></i>Dashboard
                     </a>
                 </div>
             </div>
         </div>
     </div>
 
-    <div class="container">
+    <div class="container-fluid p-4">
         <!-- Order Statistics -->
         <% if (orderStats && orderStats.length > 0) { %>
             <div class="row mb-4">
@@ -268,6 +259,9 @@
             </div>
         <% } %>
     </div>
+</div>
+</div>
+</div>
 
     <!-- Status Update Modal -->
     <div class="modal fade" id="statusModal" tabindex="-1">
@@ -459,5 +453,5 @@
             document.getElementById('returnForm').reset();
         });
     </script>
-</body>
-</html>
+
+<%-include("../../views/parsuals/admin/footer")%>

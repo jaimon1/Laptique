@@ -1,23 +1,27 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Coupon Management</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="/adminCss/coupon.css">
-</head>
-<body>
-    <div class="col-md-10 mx-auto">
-        <div class="container py-4">
-            <div class="topbar d-flex justify-content-between align-items-center">
-                <a href="/admin/addCoupon" class="btn btn-primary">Add Coupon</a>
-                <h4 class="m-0">Coupon Management</h4>
-                <form action="/admin/loadCoupons" method="GET" class="d-flex w-25">
-                    <input type="text" name="search" class="form-control me-2" placeholder="Search Coupons..." value="<%= search || '' %>">
-                    <button type="submit" class="btn btn-primary">Search</button>
-                </form>
+<%-include("../../views/parsuals/admin/header")%>
+
+    <!-- Main Content -->
+    <div class="col-md-10 p-0">
+        <div class="topbar">
+            <div class="d-flex justify-content-between align-items-center w-100">
+                <h4>Coupon Management</h4>
+                <div class="d-flex gap-3 align-items-center">
+                    <form action="/admin/loadCoupons" method="GET" class="d-flex">
+                        <input type="text" name="search" class="form-control me-2" placeholder="Search Coupons..." style="width: 300px;" value="<%= search || '' %>">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-search"></i>
+                        </button>
+                    </form>
+                    <a href="/admin/addCoupon" class="btn btn-primary">
+                        <i class="fas fa-plus me-2"></i>Add Coupon
+                    </a>
+                </div>
             </div>
+        </div>
+
+        <div class="p-4">
+            <div class="card p-4">
+                <h5 class="mb-4"><i class="fas fa-tags me-2"></i>Coupon List</h5>
             <div class="table-responsive">
                 <table class="table table-bordered align-middle">
                     <thead class="table-light">
@@ -112,8 +116,10 @@
                     <% } %>
                 </ul>
             </nav>
+            </div>
         </div>
     </div>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-</body>
-</html>
+    </div>
+    </div>
+
+    <%-include("../../views/parsuals/admin/footer")%>

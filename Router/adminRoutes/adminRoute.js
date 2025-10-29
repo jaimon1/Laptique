@@ -13,6 +13,7 @@ const { errorHandler } = require('../../middilwares/auth');
 
 
 // adminRoutes
+// router.get('/dashboard',adminController.getDashboard);
 router.get('/pageError', adminController.pageError);
 router.get('/login', adminController.loadLogin);
 router.post('/login', adminController.registerLogin);

@@ -59,7 +59,7 @@
                 }
                 const data = await res.json();
                 if (!data.success) {
-                    alert(data.message || 'Failed to initiate retry payment');
+                    showAlert(data.message || 'Failed to initiate retry payment', 'error');
                     return;
                 }
                 const options = {
@@ -87,11 +87,11 @@
                             } else if (verifyData.redirectUrl) {
                                 window.location.href = verifyData.redirectUrl;
                             } else {
-                                alert(verifyData.message || 'Payment verification failed');
+                                showAlert(verifyData.message || 'Payment verification failed', 'error');
                             }
                         } catch (err) {
                             console.error('Verification error:', err);
-                            alert('Payment verification failed');
+                            showAlert('Payment verification failed', 'error');
                         }
                     },
                     modal: {
@@ -106,7 +106,7 @@
                 rzp.open();
             } catch (err) {
                 console.error(err);
-                alert('Something went wrong');
+                showAlert('Something went wrong', 'error');
             }
         });
     </script>
