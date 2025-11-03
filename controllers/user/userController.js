@@ -1,11 +1,12 @@
-const User = require('../../models/userSchema');
-const Product = require('../../models/productSchema');
-const nodemailer = require('nodemailer');
-const Brand = require('../../models/brandSchema');
-const Category = require('../../models/categorySchema');
-require('dotenv').config();
-const bcrypt = require('bcrypt');
-const crypto = require('crypto');
+import User from '../../models/userSchema.js';
+import Product from '../../models/productSchema.js';
+import nodemailer from 'nodemailer';
+import Brand from '../../models/brandSchema.js';
+import Category from '../../models/categorySchema.js';
+import dotenv from 'dotenv';
+dotenv.config();
+import bcrypt from 'bcrypt';
+import crypto from 'crypto';
 
 const pageNotFound = async (req, res) => {
     try {
@@ -539,7 +540,7 @@ const resetPasswordWithOtp = async (req, res) => {
     }
 }
 
-module.exports = {
+export {
     loadHomepage,
     pageNotFound,
     loadregisterPage,

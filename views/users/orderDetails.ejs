@@ -404,8 +404,20 @@
                 Swal.close();
 
                 if (data.success) {
-                    showAlert(data.message || 'Order cancelled', 'success');
-                    setTimeout(() => location.reload(), 1200);
+                    // Show success with refund info
+                    let message = data.message || 'Order cancelled successfully';
+                    if (data.refunded && data.refundAmount > 0) {
+                        message += `\n\n₹${data.refundAmount.toLocaleString()} has been refunded to your wallet!`;
+                    }
+                    
+                    await Swal.fire({
+                        icon: 'success',
+                        title: 'Order Cancelled!',
+                        text: message,
+                        confirmButtonColor: '#10b981'
+                    });
+                    
+                    location.reload();
                 } else {
                     showAlert(data.message || 'Failed to cancel order', 'error');
                 }
@@ -439,8 +451,20 @@
                 const data = await res.json();
                 Swal.close();
                 if (data.success) {
-                    showAlert(data.message || 'Item cancelled', 'success');
-                    setTimeout(() => location.reload(), 1200);
+                    // Show success with refund info
+                    let message = data.message || 'Item cancelled successfully';
+                    if (data.refunded && data.refundAmount > 0) {
+                        message += `\n\n₹${data.refundAmount.toLocaleString()} has been refunded to your wallet!`;
+                    }
+                    
+                    await Swal.fire({
+                        icon: 'success',
+                        title: 'Item Cancelled!',
+                        text: message,
+                        confirmButtonColor: '#10b981'
+                    });
+                    
+                    location.reload();
                 } else {
                     showAlert(data.message || 'Failed to cancel item', 'error');
                 }

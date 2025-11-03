@@ -323,7 +323,7 @@
             background: var(--light-color);
             border-radius: 8px;
             padding: 1.5rem;
-            margin-bottom: 2rem;
+            margin-bottom: 1rem;
         }
 
         .features-title {
@@ -332,18 +332,18 @@
             color: var(--dark-color);
         }
 
-        .feature-item {
-            display: flex;
+          /* .feature-item {
+            display: flex; 
             align-items: center;
-            gap: 0.5rem;
-            margin-bottom: 0.5rem;
+            gap: 0.5rem; 
+            margin-bottom: 0.5rem; 
             color: var(--secondary-color);
-        }
+        }  */
 
         .feature-icon {
             color: var(--primary-color);
             width: 30px;
-        }
+        } 
 
         /* Related Products */
         .related-products {

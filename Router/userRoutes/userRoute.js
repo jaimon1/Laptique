@@ -1,18 +1,18 @@
-const express = require('express');
-const userController = require('../../controllers/user/userController');
-const productController = require('../../controllers/user/productControler');
-const passport = require('passport');
-const { checkUserBlocked } = require('../../middilwares/auth');
-const { errorHandler } = require('../../middilwares/auth');
+import express from 'express';
+import * as userController from '../../controllers/user/userController.js';
+import * as productController from '../../controllers/user/productControler.js';
+import passport from 'passport';
+import { checkUserBlocked, errorHandler } from '../../middilwares/auth.js';
+import * as profileController from '../../controllers/user/profileControler.js';
+import * as cartController from '../../controllers/user/cartController.js';
+import * as wishlistController from '../../controllers/user/wishlistController.js';
+import * as checkoutController from '../../controllers/user/checkoutController.js';
+import * as orderController from '../../controllers/user/orderController.js';
+import * as paymentController from '../../controllers/user/paymentcontroller.js';
+import * as walletController from '../../controllers/user/walletController.js';
+import { uploadDisk, uploads } from '../../helpers/multer.js';
+
 const router = express.Router();
-const profileController = require('../../controllers/user/profileControler');
-const cartController = require('../../controllers/user/cartController');
-const wishlistController = require('../../controllers/user/wishlistController');
-const checkoutController = require('../../controllers/user/checkoutController');
-const orderController = require('../../controllers/user/orderController');
-const paymentController = require('../../controllers/user/paymentcontroller');
-const walletController = require('../../controllers/user/walletController');
-const { uploadDisk, uploads } = require('../../helpers/multer');
 
 router.use(checkUserBlocked);
 
@@ -100,6 +100,8 @@ router.get('/checkout', checkoutController.loadCheckout);
 router.post('/checkout/place-order', checkoutController.placeOrder);
 router.post('/checkout/add-address', checkoutController.addCheckoutAddress);
 router.put('/checkout/edit-address/:addressId', checkoutController.editCheckoutAddress);
+router.post('/checkout/apply-coupon', checkoutController.applyCoupon);
+router.post('/checkout/remove-coupon', checkoutController.removeCoupon);
 
 // Online payment (Razorpay)
 router.get('/order-success/:orderId', checkoutController.loadOrderSuccess);
@@ -115,4 +117,4 @@ router.post('/wallet/topup/init', walletController.postTopupInit);
 router.post('/wallet/topup/verify', walletController.postTopupVerify);
 
 router.use(errorHandler);
-module.exports = router;
+export default router;

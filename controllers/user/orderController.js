@@ -1,20 +1,28 @@
-const Order = require('../../models/orderSchema');
-const Product = require('../../models/productSchema');
-const Wallet = require('../../models/walletSchema');
-const User = require('../../models/userSchema');
-const PDFDocument = require('pdfkit');
-const fs = require('fs');
-const path = require('path');
+import Order from '../../models/orderSchema.js';
+import Product from '../../models/productSchema.js';
+import Wallet from '../../models/walletSchema.js';
+import User from '../../models/userSchema.js';
+import PDFDocument from 'pdfkit';
+import fs from 'fs';
+import path from 'path';
 
 async function creditWallet(userId, amount, description, orderId) {
     if (!amount || amount <= 0) return;
-    let wallet = await Wallet.findOne({ userId });
-    if (!wallet) {
-        wallet = new Wallet({ userId, balance: 0, transactions: [] });
+    
+    try {
+        // Use wallet service to properly credit wallet and create transaction
+        const { credit } = await import('../../services/walletService.js');
+        await credit(userId, amount, {
+            source: 'ORDER_CANCEL_REFUND',
+            referenceModel: 'Order',
+            referenceId: orderId,
+            notes: description
+        });
+        console.log(`✅ Wallet credited: ₹${amount} for user ${userId}`);
+    } catch (error) {
+        console.error('❌ Error crediting wallet:', error);
+        throw error;
     }
-    wallet.balance += amount;
-    wallet.transactions.push({ type: 'Credit', amount, description, orderId, status: 'Completed' });
-    await wallet.save();
 }
 
 // Load orders listing page
@@ -166,14 +174,17 @@ const cancelOrder = async (req, res) => {
         }
 
         // Direct refund to wallet for prepaid payments (Online or Wallet)
-        if (['Online', 'Wallet'].includes(order.paymentMethod)) {
-            const refundAmount = parseInt(order.finalAmount);
-            await creditWallet(userId, refundAmount, `Refund for cancelled order ${order.orderId}`, order.orderId);
+        let refundAmount = 0;
+        if (['Online', 'Wallet'].includes(order.paymentMethod) && order.paymentStatus === 'Completed') {
+            refundAmount = parseInt(order.finalAmount);
+            await creditWallet(userId, refundAmount, `Refund for cancelled order ${order.orderId}`, order._id);
         }
 
         res.json({ 
             success: true, 
-            message: 'Order cancelled successfully' 
+            message: 'Order cancelled successfully',
+            refunded: refundAmount > 0,
+            refundAmount: refundAmount
         });
 
     } catch (error) {
@@ -241,7 +252,8 @@ const cancelOrderItem = async (req, res) => {
         item.cancelReason = reason || 'Cancelled by user';
 
         // Calculate per-item refund if prepaid
-        if (['Online', 'Wallet'].includes(order.paymentMethod)) {
+        let refundAmount = 0;
+        if (['Online', 'Wallet'].includes(order.paymentMethod) && order.paymentStatus === 'Completed') {
             const itemAmount = item.price * item.quantity;
             // proportionally include tax and shipping across active items before cancel
             const activeItemsBefore = order.orderItems.filter(it => it.status !== 'Cancelled');
@@ -249,8 +261,8 @@ const cancelOrderItem = async (req, res) => {
             let proportion = subtotalBefore > 0 ? (itemAmount / subtotalBefore) : 0;
             const taxShare = Math.round((order.tax || 0) * proportion);
             const shippingShare = Math.round((order.shippingFee || 0) * proportion);
-            const refundAmount = itemAmount - Math.round((order.discount || 0) * proportion) + taxShare + shippingShare;
-            await creditWallet(userId, refundAmount, `Refund for cancelled item in order ${order.orderId}`, order.orderId);
+            refundAmount = itemAmount - Math.round((order.discount || 0) * proportion) + taxShare + shippingShare;
+            await creditWallet(userId, refundAmount, `Refund for cancelled item in order ${order.orderId}`, order._id);
         }
 
         // Check if all items are cancelled
@@ -275,7 +287,9 @@ const cancelOrderItem = async (req, res) => {
 
         res.json({ 
             success: true, 
-            message: 'Item cancelled successfully' 
+            message: 'Item cancelled successfully',
+            refunded: refundAmount > 0,
+            refundAmount: refundAmount
         });
 
     } catch (error) {
@@ -621,7 +635,7 @@ const downloadInvoice = async (req, res) => {
     }
 };
 
-module.exports = {
+export {
     loadOrders,
     getOrderDetails,
     cancelOrder,

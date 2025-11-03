@@ -1,9 +1,9 @@
-const Product = require('../../models/productSchema');
-const Category = require('../../models/categorySchema');
-const Brand = require('../../models/brandSchema');
-const fs = require('fs');
-const path = require('path');
-const sharp = require('sharp');
+import Product from '../../models/productSchema.js';
+import Category from '../../models/categorySchema.js';
+import Brand from '../../models/brandSchema.js';
+import fs from 'fs';
+import path from 'path';
+import sharp from 'sharp';
 
 
 const loadProductList = async (req, res) => {
@@ -217,7 +217,7 @@ const editProduct = async (req, res) => {
         res.status(500).json({ success: false, message: "Internal Server Error" });
     }
 }
-module.exports = {
+export {
     loadProductList,
     loadAddProduct,
     addProduct,

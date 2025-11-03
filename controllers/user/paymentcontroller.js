@@ -1,10 +1,10 @@
-const crypto = require('crypto');
-const razorpay = require('../../config/razorpay');
-const Cart = require('../../models/cartSchema');
-const Product = require('../../models/productSchema');
-const Address = require('../../models/addressSchema');
-const Order = require('../../models/orderSchema');
-const Coupon = require('../../models/couponSchema');
+import crypto from 'crypto';
+import razorpay from '../../config/razorpay.js';
+import Cart from '../../models/cartSchema.js';
+import Product from '../../models/productSchema.js';
+import Address from '../../models/addressSchema.js';
+import Order from '../../models/orderSchema.js';
+import Coupon from '../../models/couponSchema.js';
 
 // Create Razorpay order and create a pending Order document
 const createRazorpayOrder = async (req, res) => {
@@ -23,7 +23,7 @@ const createRazorpayOrder = async (req, res) => {
         // Fetch cart with product and variant details
         const cart = await Cart.findOne({ userId }).populate({
             path: 'items.productId',
-            populate: [ { path: 'category' }, { path: 'brand' } ]
+            populate: [{ path: 'category' }, { path: 'brand' }]
         });
         if (!cart || cart.items.length === 0) {
             return res.status(400).json({ success: false, message: 'Cart is empty' });
@@ -90,20 +90,29 @@ const createRazorpayOrder = async (req, res) => {
         let couponDetails = null;
         if (couponCode) {
             const coupon = await Coupon.findOne({
-                name: couponCode,
-                isList: true,
+                name: couponCode.toUpperCase(),
+                isActive: true,
                 expireOn: { $gt: new Date() }
             });
             if (coupon && subtotal >= coupon.minimumPrice) {
-                // Ensure user hasn't used this coupon before on an order
-                const existingOrder = await Order.findOne({
-                    userId,
-                    couponApplied: true,
-                    'couponDetails.code': couponCode
-                });
-                if (!existingOrder) {
-                    discount = Math.min(coupon.offerPrice, subtotal);
-                    couponDetails = { code: couponCode, discount };
+                // Check if user already used this coupon (ONE TIME PER USER)
+                const userUsed = coupon.usersUsed.find(u => u.userId.toString() === userId.toString());
+
+                if (!userUsed || userUsed.count === 0) {
+                    // Check if coupon usage limit reached (total users)
+                    const totalUsedCount = coupon.usersUsed.filter(u => u.count > 0).length;
+
+                    if (totalUsedCount < coupon.usageLimit) {
+                        // Calculate discount
+                        if (coupon.discountType === 'percentage') {
+                            discount = Math.round((subtotal * coupon.discountValue) / 100);
+                        } else {
+                            discount = coupon.discountValue;
+                        }
+
+                        discount = Math.min(discount, subtotal);
+                        couponDetails = { code: couponCode.toUpperCase(), discount };
+                    }
                 }
             }
         }
@@ -209,6 +218,22 @@ const verifyRazorpayPayment = async (req, res) => {
             });
             await order.save();
 
+            // Update coupon usage if coupon was applied
+            if (order.couponApplied && order.couponDetails?.code) {
+                const coupon = await Coupon.findOne({ name: order.couponDetails.code.toUpperCase() });
+                if (coupon) {
+                    const userUsedIndex = coupon.usersUsed.findIndex(u => u.userId.toString() === userId.toString());
+                    if (userUsedIndex !== -1) {
+                        // User exists, increment count
+                        coupon.usersUsed[userUsedIndex].count += 1;
+                    } else {
+                        // Add new user
+                        coupon.usersUsed.push({ userId, count: 1 });
+                    }
+                    await coupon.save();
+                }
+            }
+
             // Decrement product stock for each item
             for (const item of order.orderItems) {
                 const product = await Product.findById(item.product);
@@ -271,39 +296,74 @@ const retryRazorpayOrder = async (req, res) => {
         const { orderId } = req.params;
 
         if (!userId) {
-            return res.status(401).json({ success: false, message: 'Unauthorized' });
+            return res.status(401).json({ success: false, message: 'Please login to continue' });
         }
 
         const order = await Order.findOne({ _id: orderId, userId });
+
         if (!order) {
+            console.error(' Order not found');
             return res.status(404).json({ success: false, message: 'Order not found' });
         }
-
         if (order.paymentStatus === 'Completed') {
+            console.log('Order already paid');
             return res.json({ success: true, redirectUrl: `/order-success/${order._id}` });
         }
 
-        // Optional: revalidate stock quickly
+        // Validate stock
+
         for (const item of order.orderItems) {
             const product = await Product.findById(item.product);
             if (!product) {
-                return res.status(400).json({ success: false, message: 'Product not available' });
+
+                return res.status(400).json({ success: false, message: 'Product no longer available' });
             }
+
             const variant = product.variants.find(v => v.storage === item.variant.storage);
-            if (!variant || variant.quantity < item.quantity) {
-                return res.status(400).json({ success: false, message: `Insufficient stock for ${product.productName}` });
+            if (!variant) {
+
+                return res.status(400).json({ success: false, message: `Variant ${item.variant.storage} not available` });
+            }
+
+            if (variant.quantity < item.quantity) {
+
+                return res.status(400).json({
+                    success: false,
+                    message: `Only ${variant.quantity} units of ${product.productName} available`
+                });
             }
         }
 
-        // Create a new Razorpay order for retry
-        const amount = parseInt(order.finalAmount, 10) * 100;
-        const rpOrder = await razorpay.orders.create({
-            amount,
-            currency: 'INR',
-            receipt: `${order.orderId}-RETRY-${Date.now()}`,
-            notes: { order_id: order._id.toString(), user_id: userId.toString() }
-        });
+        // Create Razorpay order
+        const amount = Math.round(parseFloat(order.finalAmount) * 100);
 
+        if (!razorpay) {
+            return res.status(500).json({ success: false, message: 'Payment gateway not configured' });
+        }
+
+        let rpOrder;
+        try {
+            rpOrder = await razorpay.orders.create({
+                amount: amount,
+                currency: 'INR',
+                receipt: `${order.orderId}-R-${Date.now().toString().slice(-6)}`,
+                notes: {
+                    order_id: order._id.toString(),
+                    user_id: userId.toString(),
+                    retry: 'true'
+                }
+            });
+            console.log('✅ Razorpay order created:', rpOrder.id);
+        } catch (rzpError) {
+            console.error('❌ Razorpay API Error:', rzpError);
+            console.error('Razorpay Error Details:', rzpError.error || rzpError.message);
+            return res.status(500).json({
+                success: false,
+                message: 'Payment gateway error: ' + (rzpError.error?.description || rzpError.message || 'Unknown error')
+            });
+        }
+
+        console.log('=== RETRY PAYMENT SUCCESS ===');
         return res.json({
             success: true,
             keyId: process.env.RAZORPAY_KEY_ID,
@@ -314,13 +374,19 @@ const retryRazorpayOrder = async (req, res) => {
             orderId: order._id,
             orderNumber: order.orderId
         });
+
     } catch (error) {
-        console.error('Error retrying Razorpay order:', error);
-        return res.status(500).json({ success: false, message: 'Failed to initiate retry payment' });
+        console.error('=== RETRY PAYMENT FAILED ===');
+        console.error('Error:', error.message);
+        console.error('Stack:', error.stack);
+        return res.status(500).json({
+            success: false,
+            message: error.message || 'Failed to initiate retry payment'
+        });
     }
 };
 
-module.exports = {
+export {
     createRazorpayOrder,
     verifyRazorpayPayment,
     loadOrderFailure,

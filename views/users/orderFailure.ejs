@@ -45,31 +45,60 @@
       </div>
     </div>
 
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
     <script>
         document.getElementById('retryPaymentBtn').addEventListener('click', async function() {
+            const btn = this;
+            const originalText = btn.innerHTML;
+            
             try {
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Processing...';
+                
+                console.log('Initiating retry payment for order:', '<%= order._id %>');
+                
                 const res = await fetch('/payment/razorpay/retry/<%= order._id %>', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' }
                 });
-                if (!res.ok) {
-                    const txt = await res.text().catch(() => '');
-                    throw new Error(txt || `HTTP ${res.status}`);
+                
+                console.log('Response status:', res.status);
+                
+                let data;
+                try {
+                    data = await res.json();
+                } catch (parseError) {
+                    console.error('Failed to parse response:', parseError);
+                    const text = await res.text();
+                    console.error('Response text:', text);
+                    throw new Error('Invalid server response');
                 }
-                const data = await res.json();
+                
+                console.log('Retry payment response:', data);
+                
                 if (!data.success) {
-                    showAlert(data.message || 'Failed to initiate retry payment', 'error');
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Payment Failed',
+                        text: data.message || 'Failed to initiate retry payment',
+                        confirmButtonColor: '#dc3545'
+                    });
+                    btn.disabled = false;
+                    btn.innerHTML = originalText;
                     return;
                 }
+                
                 const options = {
                     key: data.keyId,
                     amount: data.amount,
                     currency: data.currency,
                     name: 'LapTique',
-                    description: `Order ${data.orderNumber}`,
+                    description: `Order ${data.orderNumber} - Retry Payment`,
                     order_id: data.razorpayOrderId,
                     handler: async function (response) {
+                        console.log('Payment successful, verifying...', response);
+                        
                         try {
                             const verifyRes = await fetch('/payment/razorpay/verify', {
                                 method: 'POST',
@@ -81,32 +110,74 @@
                                     orderId: data.orderId
                                 })
                             });
+                            
                             const verifyData = await verifyRes.json();
+                            console.log('Verification response:', verifyData);
+                            
                             if (verifyData.success && verifyData.redirectUrl) {
-                                window.location.href = verifyData.redirectUrl;
+                                Swal.fire({
+                                    icon: 'success',
+                                    title: 'Payment Successful!',
+                                    text: 'Redirecting to order details...',
+                                    timer: 1500,
+                                    showConfirmButton: false
+                                }).then(() => {
+                                    window.location.href = verifyData.redirectUrl;
+                                });
                             } else if (verifyData.redirectUrl) {
                                 window.location.href = verifyData.redirectUrl;
                             } else {
-                                showAlert(verifyData.message || 'Payment verification failed', 'error');
+                                Swal.fire({
+                                    icon: 'error',
+                                    title: 'Verification Failed',
+                                    text: verifyData.message || 'Payment verification failed',
+                                    confirmButtonColor: '#dc3545'
+                                });
+                                btn.disabled = false;
+                                btn.innerHTML = originalText;
                             }
                         } catch (err) {
                             console.error('Verification error:', err);
-                            showAlert('Payment verification failed', 'error');
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'Verification Failed',
+                                text: 'Payment verification failed. Please contact support.',
+                                confirmButtonColor: '#dc3545'
+                            });
+                            btn.disabled = false;
+                            btn.innerHTML = originalText;
                         }
+                    },
+                    prefill: {
+                        name: '<%= user?.name || "" %>',
+                        email: '<%= user?.email || "" %>'
+                    },
+                    theme: {
+                        color: '#0d6efd'
                     },
                     modal: {
                         ondismiss: function () {
-                            // Stay on failure page; user can retry again
+                            console.log('Payment modal dismissed');
+                            btn.disabled = false;
+                            btn.innerHTML = originalText;
                         }
-                    },
-                    prefill: {},
-                    theme: { color: '#0d6efd' }
+                    }
                 };
+                
+                console.log('Opening Razorpay modal...');
                 const rzp = new Razorpay(options);
                 rzp.open();
+                
             } catch (err) {
-                console.error(err);
-                showAlert('Something went wrong', 'error');
+                console.error('Retry payment error:', err);
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Payment Failed',
+                    text: err.message || 'Failed to initiate payment',
+                    confirmButtonColor: '#dc3545'
+                });
+                btn.disabled = false;
+                btn.innerHTML = originalText;
             }
         });
     </script>

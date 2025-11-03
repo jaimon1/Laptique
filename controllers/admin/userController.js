@@ -1,5 +1,5 @@
-const User = require('../../models/userSchema');
-const Product = require('../../models/productSchema');
+import User from '../../models/userSchema.js';
+import Product from '../../models/productSchema.js';
 
 const notFound = (req, res) => {
     res.render('pageNotFound')
@@ -12,7 +12,7 @@ const userPage = async (req, res) => {
         if (req.query.search) {
             search = req.query.search;
         }
-        let limit = 8;
+        let limit = 4;
         let page = 1;
         if (req.query.page) {
             page = Number(req.query.page);
@@ -70,7 +70,7 @@ const unBlockUsers = async (req, res) => {
 }
 
 
-module.exports = {
+export {
     userPage,
     notFound,
     blockUsers,

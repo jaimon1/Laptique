@@ -1,15 +1,15 @@
-const express = require('express');
-const router = express.Router()
-const adminController = require('../../controllers/admin/adminControl');
-const { adminAuth, userAuth } = require('../../middilwares/auth');
-const userController = require('../../controllers/admin/userController');
-const categoryController = require('../../controllers/admin/categoryController');
-const productController = require('../../controllers/admin/productControl');
-const { uploadDisk, uploads } = require('../../helpers/multer');
-const brandController = require('../../controllers/admin/brandController');
-const adminOrderController = require('../../controllers/admin/adminOrderController');
-const couponController = require('../../controllers/admin/couponController');
-const { errorHandler } = require('../../middilwares/auth');
+import express from 'express';
+import * as adminController from '../../controllers/admin/adminControl.js';
+import { adminAuth, userAuth, errorHandler } from '../../middilwares/auth.js';
+import * as userController from '../../controllers/admin/userController.js';
+import * as categoryController from '../../controllers/admin/categoryController.js';
+import * as productController from '../../controllers/admin/productControl.js';
+import { uploadDisk, uploads } from '../../helpers/multer.js';
+import * as brandController from '../../controllers/admin/brandController.js';
+import * as adminOrderController from '../../controllers/admin/adminOrderController.js';
+import * as couponController from '../../controllers/admin/couponController.js';
+
+const router = express.Router();
 
 
 // adminRoutes
@@ -70,9 +70,14 @@ router.get('/inventory/clear-filters', adminAuth, adminOrderController.clearFilt
 //adding Coupon
 router.get('/loadCoupon',adminAuth,couponController.loadCoupon);
 router.post('/createCoupon',adminAuth,couponController.createCoupon);
+router.get('/addCoupon',adminAuth,couponController.addCoupon);
+router.get('/editCoupon/:id',adminAuth,couponController.loadEditCoupon);
+router.put('/editCoupon/:id',adminAuth,couponController.updateCoupon);
+router.patch('/toggleCouponStatus/:id',adminAuth,couponController.toggleCouponStatus);
+router.delete('/deleteCoupon/:id',adminAuth,couponController.deleteCoupon);
 
 router.use(errorHandler);
-module.exports = router;
+export default router;
 
 
 

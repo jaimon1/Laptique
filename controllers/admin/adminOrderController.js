@@ -1,7 +1,7 @@
-const Order = require('../../models/orderSchema');
-const Product = require('../../models/productSchema');
-const User = require('../../models/userSchema');
-const Wallet = require('../../models/walletSchema');
+import Order from '../../models/orderSchema.js';
+import Product from '../../models/productSchema.js';
+import User from '../../models/userSchema.js';
+import Wallet from '../../models/walletSchema.js';
 
 // Load admin orders page
 const loadOrders = async (req, res) => {
@@ -86,12 +86,31 @@ const getOrderDetails = async (req, res) => {
             ]
         })
         .populate('userId', 'name email phone')
-        .populate('orderItems.product')
-        .populate('statusHistory.updatedBy', 'name');
+        .populate({
+            path: 'orderItems.product',
+            model: 'Product'
+        })
+        .populate('statusHistory.updatedBy', 'name')
+        .lean();
 
         if (!order) {
             return res.status(404).render('pageNotFound');
         }
+
+        // Debug logging
+        console.log('=== Order Details Debug ===');
+        console.log('Order ID:', order.orderId);
+        console.log('Number of items:', order.orderItems?.length);
+        order.orderItems?.forEach((item, index) => {
+            console.log(`Item ${index + 1}:`, {
+                hasProduct: !!item.product,
+                productId: item.product?._id,
+                productName: item.product?.productName,
+                hasImages: !!item.product?.ProductImages,
+                imageCount: item.product?.ProductImages?.length
+            });
+        });
+        console.log('=========================');
 
         res.render('adminOrderDetails', {
             order,
@@ -99,6 +118,7 @@ const getOrderDetails = async (req, res) => {
         });
     } catch (error) {
         console.error('Error loading admin order details:', error);
+        console.error('Error stack:', error.stack);
         res.status(500).render('pageNotFound');
     }
 };
@@ -145,6 +165,26 @@ const updateOrderStatus = async (req, res) => {
             return res.status(400).json({ 
                 success: false, 
                 message: 'Cannot update status of cancelled or returned orders' 
+            });
+        }
+
+        // Prevent changing status after delivery (except to Returned)
+        if (order.status === 'Delivered' && status !== 'Returned') {
+            return res.status(400).json({ 
+                success: false, 
+                message: 'Cannot change status of delivered orders. Only returns are allowed.' 
+            });
+        }
+
+        // Prevent backward status changes (e.g., from Shipped to Processing)
+        const statusOrder = ['Pending', 'Processing', 'Shipped', 'Out for Delivery', 'Delivered'];
+        const currentIndex = statusOrder.indexOf(order.status);
+        const newIndex = statusOrder.indexOf(status);
+        
+        if (currentIndex !== -1 && newIndex !== -1 && newIndex < currentIndex && status !== 'Cancelled') {
+            return res.status(400).json({ 
+                success: false, 
+                message: 'Cannot move order backwards in the delivery process' 
             });
         }
 
@@ -450,7 +490,7 @@ const clearFilters = async (req, res) => {
     }
 };
 
-module.exports = {
+export {
     loadOrders,
     getOrderDetails,
     updateOrderStatus,

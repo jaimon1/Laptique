@@ -1,5 +1,4 @@
-const User = require('../models/userSchema');
-
+import User from '../models/userSchema.js';
 const userAuth = async (req, res, next) => {
     try {
         let userId = null;
@@ -30,7 +29,7 @@ const userAuth = async (req, res, next) => {
         } else {
             res.redirect('/login');
         }
-        if(req.session.admin){
+        if (req.session.admin) {
             next();
         }
     } catch (error) {
@@ -100,9 +99,9 @@ const errorHandler = (err, req, res, next) => {
 
 
 
-module.exports = {
+export {
     userAuth,
     adminAuth,
     checkUserBlocked,
     errorHandler
-}
+};

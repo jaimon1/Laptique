@@ -6,8 +6,8 @@
             <div class="d-flex justify-content-between align-items-center w-100">
                 <h4>User Management</h4>
                 <form action="/admin/users" method="GET" class="d-flex">
-                    <input type="text" name="search" class="form-control me-2" placeholder="Search Users..." style="width: 300px;"
-                        value="<%= search || '' %>">
+                    <input type="text" name="search" class="form-control me-2" placeholder="Search Users..."
+                        style="width: 300px;" value="<%= search || '' %>">
                     <button type="submit" class="btn btn-primary">
                         <i class="fas fa-search"></i>
                     </button>
@@ -16,83 +16,817 @@
         </div>
 
         <div class="p-4">
-            <div class="card p-4">
-                <h5 class="mb-4"><i class="fas fa-users me-2"></i>User List</h5>
-                <table class="table table-hover align-middle">
-                    <thead class="table-light">
-                        <tr>
-                            <th scope="col">SL NO</th>
-                            <th scope="col">Name</th>
-                            <th scope="col">Email</th>
-                            <th scope="col">Phone</th>
-                            <th scope="col">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <% for(let i=0;i < data.length; i++){ %>
-                            <tr>
-                                <th scope="row">
-                                    <%= i+1 %>
-                                </th>
-                                <td>
-                                    <%= data[i].name %>
-                                </td>
-                                <td>
-                                    <%= data[i].email %>
-                                </td>
-                                <td>
-                                    <%= data[i].phone %>
-                                </td>
-                                <td>
-                                    <% if(data[i].isBlocked===false){ %>
-                                        <a href="/admin/blockCustomer?id=<%=data[i]._id%>&page=<%= currentPage %>"
-                                            class="btn btn-sm btn-danger text-decoration-none">
-                                            <i class="fas fa-user-lock me-1"></i> Block
-                                        </a>
-                                        <% } else { %>
-                                            <a href="/admin/unBlockCustomer?id=<%=data[i]._id%>&page=<%= currentPage %>"
-                                                class="btn btn-sm btn-success text-decoration-none">
-                                                <i class="fas fa-user-lock me-1"></i> UnBlock
-                                            </a>
-                                            <% } %>
-                                </td>
-                            </tr>
-                            <% } %>
-                                <!-- Add dynamic rows here -->
-                    </tbody>
-                </table>
+            <!-- Stats Cards -->
+            <div class="row mb-4" id="statsCards">
+                <div class="col-md-4">
+                    <div class="stats-card-mini">
+                        <div class="stats-icon-mini bg-gradient-primary">
+                            <i class="fas fa-users"></i>
+                        </div>
+                        <div class="stats-content">
+                            <h3 id="totalUsersCount">
+                                <%= data.length %>
+                            </h3>
+                            <p>Users on this page</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="stats-card-mini">
+                        <div class="stats-icon-mini bg-gradient-success">
+                            <i class="fas fa-user-check"></i>
+                        </div>
+                        <div class="stats-content">
+                            <h3 id="activeUsersCount">
+                                <%= data.filter(u=> !u.isBlocked).length %>
+                            </h3>
+                            <p>Active Users</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="stats-card-mini">
+                        <div class="stats-icon-mini bg-gradient-danger">
+                            <i class="fas fa-user-slash"></i>
+                        </div>
+                        <div class="stats-content">
+                            <h3 id="blockedUsersCount">
+                                <%= data.filter(u=> u.isBlocked).length %>
+                            </h3>
+                            <p>Blocked Users</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
 
-                <nav aria-label="Page navigation">
+            <div class="modern-card">
+                <div class="card-header-modern">
+                    <h5><i class="fas fa-users me-2"></i>User Management</h5>
+                    <span class="badge bg-primary">Total: <%= data.length %> users</span>
+                </div>
+                <div class="table-container">
+                    <table class="modern-table">
+                        <thead>
+                            <tr>
+                                <th>
+                                    <div class="th-content">
+                                        <i class="fas fa-hashtag me-2"></i>ID
+                                    </div>
+                                </th>
+                                <th>
+                                    <div class="th-content">
+                                        <i class="fas fa-user me-2"></i>User
+                                    </div>
+                                </th>
+                                <th>
+                                    <div class="th-content">
+                                        <i class="fas fa-envelope me-2"></i>Email
+                                    </div>
+                                </th>
+                                <th>
+                                    <div class="th-content">
+                                        <i class="fas fa-phone me-2"></i>Phone
+                                    </div>
+                                </th>
+                                <th>
+                                    <div class="th-content">
+                                        <i class="fas fa-shield-alt me-2"></i>Status
+                                    </div>
+                                </th>
+                                <th>
+                                    <div class="th-content">
+                                        <i class="fas fa-cog me-2"></i>Actions
+                                    </div>
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% for(let i=0;i < data.length; i++){ %>
+                                <tr class="user-row">
+                                    <td>
+                                        <div class="user-id">
+                                            <span class="id-badge">#<%= i+1 %></span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div class="user-info">
+                                            <div class="user-avatar">
+                                                <%= data[i].name.charAt(0).toUpperCase() %>
+                                            </div>
+                                            <div class="user-details">
+                                                <span class="user-name">
+                                                    <%= data[i].name %>
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div class="email-cell">
+                                            <i class="fas fa-envelope text-muted me-2"></i>
+                                            <span>
+                                                <%= data[i].email %>
+                                            </span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div class="phone-cell">
+                                            <i class="fas fa-phone text-muted me-2"></i>
+                                            <span>
+                                                <%= data[i].phone %>
+                                            </span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <% if(data[i].isBlocked===false){ %>
+                                            <span class="status-badge status-active">
+                                                <i class="fas fa-check-circle me-1"></i>Active
+                                            </span>
+                                            <% } else { %>
+                                                <span class="status-badge status-blocked">
+                                                    <i class="fas fa-ban me-1"></i>Blocked
+                                                </span>
+                                                <% } %>
+                                    </td>
+                                    <td>
+                                        <div class="action-buttons">
+                                            <% if(data[i].isBlocked===false){ %>
+                                                <button class="btn-action btn-block"
+                                                    onclick="toggleUserStatus('<%=data[i]._id%>', true, this)"
+                                                    data-user-id="<%=data[i]._id%>" title="Block User">
+                                                    <i class="fas fa-ban"></i>
+                                                    <span>Block</span>
+                                                </button>
+                                                <% } else { %>
+                                                    <button class="btn-action btn-unblock"
+                                                        onclick="toggleUserStatus('<%=data[i]._id%>', false, this)"
+                                                        data-user-id="<%=data[i]._id%>" title="Unblock User">
+                                                        <i class="fas fa-check-circle"></i>
+                                                        <span>Unblock</span>
+                                                    </button>
+                                                    <% } %>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <% } %>
+                        </tbody>
+                    </table>
+                </div>
+
+                <nav aria-label="Page navigation" id="paginationNav">
                     <ul class="pagination justify-content-center mt-3">
+                        <!-- Previous Button -->
                         <% if(currentPage> 1){ %>
-                            <li class="page-item ">
-                                <a class="page-link" href="?page=<%=currentPage - 1%><%= search? '&search=' + search : '' %>">Previous</a>
+                            <li class="page-item">
+                                <a class="page-link" href="#" onclick="loadPage(<%= currentPage - 1 %>); return false;">
+                                    <i class="fas fa-chevron-left"></i>
+                                </a>
                             </li>
                             <% } else { %>
                                 <li class="page-item disabled">
-                                    <a class="page-link" href="#">Previous</a>
+                                    <span class="page-link"><i class="fas fa-chevron-left"></i></span>
                                 </li>
                                 <% } %>
-                                    <% for(let i=1; i<=totalPages; i++) {%>
-                                        <li class="page-item <%= currentPage == i ? 'active': ''%>"><a class="page-link"
-                                                href="?page=<%= i %>">
-                                                <%= i %>
-                                            </a></li>
+
+                                    <!-- First Page -->
+                                    <% if(totalPages> 0) { %>
+                                        <li class="page-item <%= currentPage === 1 ? 'active' : '' %>">
+                                            <a class="page-link" href="#" onclick="loadPage(1); return false;">1</a>
+                                        </li>
                                         <% } %>
-                                            <% if (currentPage < totalPages) { %>
-                                                <li class="page-item">
-                                                    <a class="page-link" href="?page=<%= currentPage + 1 %><%= search? '&search=' + search : '' %>">Next</a>
+
+                                            <!-- Left Ellipsis -->
+                                            <% if(currentPage> 3) { %>
+                                                <li class="page-item disabled">
+                                                    <span class="page-link">...</span>
                                                 </li>
-                                                <% } else { %>
-                                                    <li class="page-item disabled">
-                                                        <a class="page-link" href="#">Next</a>
-                                                    </li>
-                                                    <% } %>
+                                                <% } %>
+
+                                                    <!-- Middle Pages -->
+                                                    <% let startPage=Math.max(2, currentPage - 1); let
+                                                        endPage=Math.min(totalPages - 1, currentPage + 1); for(let
+                                                        i=startPage; i <=endPage; i++) { %>
+                                                        <li class="page-item <%= currentPage === i ? 'active' : '' %>">
+                                                            <a class="page-link" href="#"
+                                                                onclick="loadPage(<%= i %>); return false;">
+                                                                <%= i %>
+                                                            </a>
+                                                        </li>
+                                                        <% } %>
+
+                                                            <!-- Right Ellipsis -->
+                                                            <% if(currentPage < totalPages - 2) { %>
+                                                                <li class="page-item disabled">
+                                                                    <span class="page-link">...</span>
+                                                                </li>
+                                                                <% } %>
+
+                                                                    <!-- Last Page -->
+                                                                    <% if(totalPages> 1) { %>
+                                                                        <li
+                                                                            class="page-item <%= currentPage === totalPages ? 'active' : '' %>">
+                                                                            <a class="page-link" href="#"
+                                                                                onclick="loadPage(<%= totalPages %>); return false;">
+                                                                                <%= totalPages %>
+                                                                            </a>
+                                                                        </li>
+                                                                        <% } %>
+
+                                                                            <!-- Next Button -->
+                                                                            <% if(currentPage < totalPages) { %>
+                                                                                <li class="page-item">
+                                                                                    <a class="page-link" href="#"
+                                                                                        onclick="loadPage(<%= currentPage + 1 %>); return false;">
+                                                                                        <i
+                                                                                            class="fas fa-chevron-right"></i>
+                                                                                    </a>
+                                                                                </li>
+                                                                                <% } else { %>
+                                                                                    <li class="page-item disabled">
+                                                                                        <span class="page-link"><i
+                                                                                                class="fas fa-chevron-right"></i></span>
+                                                                                    </li>
+                                                                                    <% } %>
                     </ul>
+
+                    <!-- Page Info -->
+                    <div class="text-center mt-3">
+                        <small class="text-muted" id="pageInfo">
+                            Page <%= currentPage %> of <%= totalPages %>
+                                    <% if(data.length> 0) { %>
+                                        (Showing <%= data.length %> users)
+                                            <% } %>
+                        </small>
+                    </div>
                 </nav>
             </div>
         </div>
     </div>
     </div>
     </div>
+
+    <style>
+        /* 🎨 MODERN USER LISTING STYLES */
+
+        /* Mini Stats Cards */
+        .stats-card-mini {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+            transition: all 0.3s;
+            border: 1px solid #f1f5f9;
+        }
+
+        .stats-card-mini:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
+        }
+
+        .stats-icon-mini {
+            width: 60px;
+            height: 60px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            color: white;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+        }
+
+        .bg-gradient-primary {
+            background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+        }
+
+        .bg-gradient-success {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        }
+
+        .bg-gradient-danger {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+        }
+
+        .stats-content h3 {
+            font-size: 32px;
+            font-weight: 900;
+            color: #0f172a;
+            margin: 0;
+            letter-spacing: -1px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .stats-content p {
+            font-size: 13px;
+            color: #64748b;
+            margin: 0;
+            font-weight: 600;
+        }
+
+        /* Modern Card */
+        .modern-card {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+            border: 1px solid #f1f5f9;
+            overflow: hidden;
+        }
+
+        .card-header-modern {
+            padding: 24px 28px;
+            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+            border-bottom: 2px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .card-header-modern h5 {
+            margin: 0;
+            font-size: 20px;
+            font-weight: 800;
+            color: #0f172a;
+        }
+
+        .card-header-modern .badge {
+            padding: 8px 16px;
+            border-radius: 100px;
+            font-weight: 700;
+            font-size: 12px;
+        }
+
+        /* Modern Table */
+        .table-container {
+            overflow-x: auto;
+        }
+
+        .modern-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+        }
+
+        .modern-table thead tr {
+            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+        }
+
+        .modern-table thead th {
+            padding: 20px 24px;
+            border-bottom: 2px solid #e2e8f0;
+            font-weight: 800;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #475569;
+        }
+
+        .th-content {
+            display: flex;
+            align-items: center;
+        }
+
+        .modern-table tbody tr {
+            transition: all 0.3s;
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        .modern-table tbody tr:hover {
+            background: linear-gradient(90deg, #f8fafc 0%, #ffffff 100%);
+            transform: scale(1.005);
+        }
+
+        .modern-table tbody td {
+            padding: 20px 24px;
+            vertical-align: middle;
+        }
+
+        /* User Info Cell */
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .user-avatar {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 18px;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+        }
+
+        .user-name {
+            font-weight: 700;
+            color: #0f172a;
+            font-size: 15px;
+        }
+
+        /* ID Badge */
+        .id-badge {
+            background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%);
+            padding: 6px 14px;
+            border-radius: 8px;
+            font-weight: 800;
+            color: #475569;
+            font-size: 13px;
+        }
+
+        /* Email & Phone Cells */
+        .email-cell,
+        .phone-cell {
+            display: flex;
+            align-items: center;
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        /* Status Badges */
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 8px 16px;
+            border-radius: 100px;
+            font-size: 12px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .status-active {
+            background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
+            color: #065f46;
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.2);
+        }
+
+        .status-blocked {
+            background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);
+            color: #991b1b;
+            box-shadow: 0 4px 12px rgba(239, 68, 68, 0.2);
+        }
+
+        /* Action Buttons */
+        .action-buttons {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-action {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 18px;
+            border-radius: 10px;
+            border: none;
+            font-weight: 700;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn-block {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+            color: white;
+        }
+
+        .btn-block:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(239, 68, 68, 0.4);
+        }
+
+        .btn-unblock {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+        }
+
+        .btn-unblock:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(16, 185, 129, 0.4);
+        }
+
+        .btn-action:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        /* Loading State */
+        .spinner-border {
+            width: 3rem;
+            height: 3rem;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .stats-card-mini {
+                padding: 20px;
+            }
+
+            .stats-icon-mini {
+                width: 50px;
+                height: 50px;
+                font-size: 20px;
+            }
+
+            .stats-content h3 {
+                font-size: 24px;
+            }
+
+            .modern-table thead th,
+            .modern-table tbody td {
+                padding: 16px;
+            }
+
+            .user-avatar {
+                width: 36px;
+                height: 36px;
+                font-size: 16px;
+            }
+        }
+    </style>
+
+    <!-- Toast Notification -->
+    <div class="position-fixed top-0 end-0 p-3" style="z-index: 9999">
+        <div id="statusToast" class="toast align-items-center border-0" role="alert" aria-live="assertive"
+            aria-atomic="true">
+            <div class="d-flex">
+                <div class="toast-body" id="toastMessage"></div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        // Load page without refresh
+        async function loadPage(pageNumber) {
+            const searchValue = document.querySelector('input[name="search"]').value;
+            const searchParam = searchValue ? `&search=${encodeURIComponent(searchValue)}` : '';
+
+            // Show loading indicator
+            const tableBody = document.querySelector('tbody');
+            const originalContent = tableBody.innerHTML;
+            tableBody.innerHTML = `
+                <tr>
+                    <td colspan="6" class="text-center py-5">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                        <p class="mt-2 text-muted">Loading users...</p>
+                    </td>
+                </tr>
+            `;
+
+            try {
+                const response = await fetch(`/admin/users?page=${pageNumber}${searchParam}`, {
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                });
+
+                if (response.ok) {
+                    const html = await response.text();
+
+                    // Parse the HTML response
+                    const parser = new DOMParser();
+                    const doc = parser.parseFromString(html, 'text/html');
+
+                    // Update table body
+                    const newTableBody = doc.querySelector('tbody');
+                    if (newTableBody) {
+                        tableBody.innerHTML = newTableBody.innerHTML;
+                    }
+
+                    // Update stats cards
+                    const newStatsCards = doc.querySelector('#statsCards');
+                    if (newStatsCards) {
+                        document.querySelector('#statsCards').innerHTML = newStatsCards.innerHTML;
+                    }
+
+                    // Update pagination
+                    const newPagination = doc.querySelector('#paginationNav');
+                    if (newPagination) {
+                        document.querySelector('#paginationNav').innerHTML = newPagination.innerHTML;
+                    }
+
+                    // Update page info
+                    const newPageInfo = doc.querySelector('#pageInfo');
+                    if (newPageInfo) {
+                        const currentPageInfo = document.querySelector('#pageInfo');
+                        if (currentPageInfo) {
+                            currentPageInfo.innerHTML = newPageInfo.innerHTML;
+                        }
+                    }
+
+                    // Update total badge in header
+                    const newBadge = doc.querySelector('.card-header-modern .badge');
+                    if (newBadge) {
+                        const currentBadge = document.querySelector('.card-header-modern .badge');
+                        if (currentBadge) {
+                            currentBadge.textContent = newBadge.textContent;
+                        }
+                    }
+
+                    // Update URL without refresh
+                    const newUrl = `/admin/users?page=${pageNumber}${searchParam}`;
+                    window.history.pushState({ page: pageNumber }, '', newUrl);
+
+                    // Scroll to top smoothly
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                } else {
+                    throw new Error('Failed to load page');
+                }
+            } catch (error) {
+                console.error('Error loading page:', error);
+                tableBody.innerHTML = originalContent;
+
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error!',
+                    text: 'Failed to load page. Please try again.',
+                    confirmButtonColor: '#ef4444'
+                });
+            }
+        }
+
+        // Handle browser back/forward buttons
+        window.addEventListener('popstate', function (event) {
+            if (event.state && event.state.page) {
+                loadPage(event.state.page);
+            } else {
+                location.reload();
+            }
+        });
+
+        // Update stats counts
+        function updateStatsCount(shouldBlock) {
+            // Get current counts by ID
+            const activeCountElement = document.getElementById('activeUsersCount');
+            const blockedCountElement = document.getElementById('blockedUsersCount');
+
+            if (activeCountElement && blockedCountElement) {
+                let activeCount = parseInt(activeCountElement.textContent);
+                let blockedCount = parseInt(blockedCountElement.textContent);
+
+                if (shouldBlock) {
+                    activeCount--;
+                    blockedCount++;
+                } else {
+                    activeCount++;
+                    blockedCount--;
+                }
+
+                // Update with animation
+                animateCount(activeCountElement, activeCount);
+                animateCount(blockedCountElement, blockedCount);
+            }
+        }
+
+        // Animate count change
+        function animateCount(element, newValue) {
+            element.style.transform = 'scale(1.2)';
+            element.style.color = '#6366f1';
+
+            setTimeout(() => {
+                element.textContent = newValue;
+                element.style.transform = 'scale(1)';
+                element.style.color = '#0f172a';
+            }, 200);
+        }
+
+        // Toggle user block/unblock status without page refresh
+        async function toggleUserStatus(userId, shouldBlock, buttonElement) {
+            const action = shouldBlock ? 'block' : 'unblock';
+            const actionText = shouldBlock ? 'Block' : 'Unblock';
+
+            // Show confirmation dialog
+            const result = await Swal.fire({
+                title: `${actionText} User?`,
+                text: `Are you sure you want to ${action} this user?`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: shouldBlock ? '#ef4444' : '#10b981',
+                cancelButtonColor: '#6b7280',
+                confirmButtonText: `Yes, ${action}!`,
+                cancelButtonText: 'Cancel'
+            });
+
+            if (!result.isConfirmed) {
+                return;
+            }
+
+            // Disable button and show loading
+            buttonElement.disabled = true;
+            const originalHTML = buttonElement.innerHTML;
+            buttonElement.innerHTML = '<i class="fas fa-spinner fa-spin"></i><span>Processing...</span>';
+
+            try {
+                const url = shouldBlock
+                    ? `/admin/blockCustomer?id=${userId}&page=<%= currentPage %><%= search ? '&search=' + encodeURIComponent(search) : '' %>`
+                    : `/admin/unBlockCustomer?id=${userId}&page=<%= currentPage %><%= search ? '&search=' + encodeURIComponent(search) : '' %>`;
+
+                const response = await fetch(url, {
+                    method: 'GET',
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                });
+
+                if (response.ok) {
+                    // Find the status badge in the same row
+                    const row = buttonElement.closest('tr');
+                    const statusCell = row.querySelector('td:nth-child(5)');
+
+                    // Update button appearance
+                    if (shouldBlock) {
+                        buttonElement.className = 'btn-action btn-unblock';
+                        buttonElement.innerHTML = '<i class="fas fa-check-circle"></i><span>Unblock</span>';
+                        buttonElement.onclick = function () { toggleUserStatus(userId, false, this); };
+                        buttonElement.title = 'Unblock User';
+
+                        // Update status badge
+                        if (statusCell) {
+                            statusCell.innerHTML = `
+                                <span class="status-badge status-blocked">
+                                    <i class="fas fa-ban me-1"></i>Blocked
+                                </span>
+                            `;
+                        }
+                    } else {
+                        buttonElement.className = 'btn-action btn-block';
+                        buttonElement.innerHTML = '<i class="fas fa-ban"></i><span>Block</span>';
+                        buttonElement.onclick = function () { toggleUserStatus(userId, true, this); };
+                        buttonElement.title = 'Block User';
+
+                        // Update status badge
+                        if (statusCell) {
+                            statusCell.innerHTML = `
+                                <span class="status-badge status-active">
+                                    <i class="fas fa-check-circle me-1"></i>Active
+                                </span>
+                            `;
+                        }
+                    }
+                    buttonElement.disabled = false;
+
+                    // Update stats counts
+                    updateStatsCount(shouldBlock);
+
+                    // Show success message
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Success!',
+                        text: `User ${shouldBlock ? 'blocked' : 'unblocked'} successfully`,
+                        timer: 2000,
+                        showConfirmButton: false
+                    });
+                } else {
+                    throw new Error('Failed to update user status');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+
+                // Restore button
+                buttonElement.innerHTML = originalHTML;
+                buttonElement.disabled = false;
+
+                // Show error message
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error!',
+                    text: 'Failed to update user status. Please try again.',
+                    confirmButtonColor: '#ef4444'
+                });
+            }
+        }
+
+        // Handle search form submission without refresh
+        document.querySelector('form').addEventListener('submit', function (e) {
+            e.preventDefault();
+            loadPage(1); // Load first page with search
+        });
+
+        // Optional: Add live search with debounce
+        let searchTimeout;
+        const searchInput = document.querySelector('input[name="search"]');
+
+        if (searchInput) {
+            searchInput.addEventListener('input', function () {
+                clearTimeout(searchTimeout);
+                searchTimeout = setTimeout(() => {
+                    // Auto-submit form after 500ms of no typing
+                    // Uncomment below if you want auto-search
+                    // this.form.submit();
+                }, 500);
+            });
+        }
+    </script>
+
     <%-include("../../views/parsuals/admin/footer")%>

@@ -1,10 +1,10 @@
 
-const User = require('../../models/userSchema');
-const Order = require('../../models/orderSchema');
-const Address = require('../../models/addressSchema');
-const bcrypt = require('bcrypt');
-const crypto = require('crypto');
-const nodemailer = require('nodemailer');
+import User from '../../models/userSchema.js';
+import Order from '../../models/orderSchema.js';
+import Address from '../../models/addressSchema.js';
+import bcrypt from 'bcrypt';
+import crypto from 'crypto';
+import nodemailer from 'nodemailer';
 const loadProfile = async (req, res) => {
     try {
         let { _id } = req.session.user || req.user
@@ -391,7 +391,7 @@ const cancelOrder = async (req, res) => {
     }
 };
 
-module.exports = {
+export {
     loadProfile,
     loadEditProfile,
     editprofile,

@@ -1,6 +1,6 @@
-const User = require('../../models/userSchema');
-const mongoose = require('mongoose');
-const bcrypt = require('bcrypt');
+import User from '../../models/userSchema.js';
+import mongoose from 'mongoose';
+import bcrypt from 'bcrypt';
 
 
 
@@ -64,7 +64,7 @@ const logoutPage = (req, res) => {
         res.redirect('/pageError')
     }
 }
-module.exports = {
+export {
     loadLogin,
     registerLogin,
     dashboard,

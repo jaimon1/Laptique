@@ -1,0 +1,230 @@
+<%-include("../../views/parsuals/admin/header")%>
+
+<div class="col-md-10 p-0">
+    <div class="topbar">
+        <h4>Edit Coupon</h4>
+    </div>
+    
+    <div class="p-4">
+        <div class="card p-4">
+            <h5 class="mb-4"><i class="fas fa-edit me-2"></i>Update Coupon Information</h5>
+            
+            <form id="editCouponForm">
+                <input type="hidden" id="couponId" value="<%= coupon._id %>">
+                
+                <div class="row">
+                    <!-- Active/Inactive Toggle -->
+                    <div class="col-12 mb-4">
+                        <div class="card bg-light p-3">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="mb-1">Coupon Status</h6>
+                                    <small class="text-muted">Enable or disable this coupon</small>
+                                </div>
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="isActive" 
+                                           style="width: 60px; height: 30px; cursor: pointer;"
+                                           <%= coupon.isActive ? 'checked' : '' %>>
+                                    <label class="form-check-label ms-2" for="isActive" id="statusLabel">
+                                        <span class="badge bg-<%= coupon.isActive ? 'success' : 'danger' %>">
+                                            <%= coupon.isActive ? 'Active' : 'Inactive' %>
+                                        </span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6 mb-4">
+                        <label class="form-label">Coupon Code *</label>
+                        <input type="text" class="form-control" id="name" value="<%= coupon.name %>" readonly />
+                        <small class="text-muted">Coupon code cannot be changed</small>
+                    </div>
+
+                    <div class="col-md-6 mb-4">
+                        <label class="form-label">Expiry Date *</label>
+                        <input type="date" class="form-control" id="expireOn" 
+                               value="<%= new Date(coupon.expireOn).toISOString().split('T')[0] %>" required />
+                    </div>
+
+                    <div class="col-md-6 mb-4">
+                        <label class="form-label">Discount Type *</label>
+                        <select class="form-select" id="discountType" required>
+                            <option value="">Select Type</option>
+                            <option value="percentage" <%= coupon.discountType === 'percentage' ? 'selected' : '' %>>Percentage</option>
+                            <option value="fixed" <%= coupon.discountType === 'fixed' ? 'selected' : '' %>>Fixed Amount</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-6 mb-4">
+                        <label class="form-label">Discount Value *</label>
+                        <input type="number" class="form-control" id="discountValue" 
+                               value="<%= coupon.discountValue %>" min="1" required />
+                        <small class="text-muted">Enter percentage or fixed amount</small>
+                    </div>
+
+                    <div class="col-md-6 mb-4">
+                        <label class="form-label">Minimum Purchase Amount *</label>
+                        <input type="number" class="form-control" id="minimumPrice" 
+                               value="<%= coupon.minimumPrice %>" min="1" required />
+                        <small class="text-muted">Minimum cart value to apply coupon</small>
+                    </div>
+
+                    <div class="col-md-6 mb-4">
+                        <label class="form-label">Usage Limit</label>
+                        <input type="number" class="form-control" id="usageLimit" 
+                               value="<%= coupon.usageLimit %>" min="1" />
+                        <small class="text-muted">Maximum number of times coupon can be used</small>
+                    </div>
+
+                    <div class="col-12 mb-4">
+                        <label class="form-label">Description</label>
+                        <textarea class="form-control" id="description" rows="4"><%= coupon.description || '' %></textarea>
+                    </div>
+
+                    <div class="col-12">
+                        <div class="d-flex gap-3">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save me-2"></i>Update Coupon
+                            </button>
+                            <a href="/admin/loadCoupon" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left me-2"></i>Back to List
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </form>
+
+            <div id="errorBox" class="mt-3"></div>
+        </div>
+    </div>
+</div>
+</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<script>
+    // Toggle status label when switch changes
+    document.getElementById('isActive').addEventListener('change', function() {
+        const label = document.getElementById('statusLabel');
+        if (this.checked) {
+            label.innerHTML = '<span class="badge bg-success">Active</span>';
+        } else {
+            label.innerHTML = '<span class="badge bg-danger">Inactive</span>';
+        }
+    });
+
+    document.getElementById("editCouponForm").addEventListener("submit", async function (e) {
+        e.preventDefault();
+        
+        const couponId = document.getElementById('couponId').value;
+        
+        // Collect form data
+        const couponData = {
+            expireOn: document.getElementById('expireOn').value,
+            discountType: document.getElementById('discountType').value,
+            discountValue: parseFloat(document.getElementById('discountValue').value),
+            minimumPrice: parseFloat(document.getElementById('minimumPrice').value),
+            usageLimit: document.getElementById('usageLimit').value ? parseInt(document.getElementById('usageLimit').value) : null,
+            description: document.getElementById('description').value.trim(),
+            isActive: document.getElementById('isActive').checked
+        };
+
+        // Validation
+        const expireDate = new Date(couponData.expireOn);
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+
+        if (expireDate <= today) {
+            showError("Expiry date must be in the future.");
+            return;
+        }
+
+        if (!couponData.discountType) {
+            showError("Please select a discount type.");
+            return;
+        }
+
+        if (couponData.discountValue <= 0) {
+            showError("Discount value must be greater than zero.");
+            return;
+        }
+
+        if (couponData.discountType === 'percentage' && couponData.discountValue > 100) {
+            showError("Percentage discount cannot exceed 100%.");
+            return;
+        }
+        
+        if (couponData.minimumPrice <= 0) {
+            showError("Minimum price must be greater than zero.");
+            return;
+        }
+
+        // Show loading
+        Swal.fire({
+            title: 'Updating Coupon...',
+            text: 'Please wait',
+            allowOutsideClick: false,
+            didOpen: () => {
+                Swal.showLoading();
+            }
+        });
+
+        try {
+            // Send AJAX request
+            const response = await fetch(`/admin/editCoupon/${couponId}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(couponData)
+            });
+
+            const result = await response.json();
+
+            if (result.success) {
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Success!',
+                    text: result.message || 'Coupon updated successfully',
+                    timer: 2000,
+                    showConfirmButton: false
+                });
+
+                document.getElementById("errorBox").innerHTML = '';
+
+                // Redirect after 2 seconds
+                setTimeout(() => {
+                    window.location.href = '/admin/loadCoupon';
+                }, 2000);
+            } else {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error!',
+                    text: result.message || 'Failed to update coupon',
+                    confirmButtonColor: '#ef4444'
+                });
+            }
+        } catch (error) {
+            console.error('Error updating coupon:', error);
+            Swal.fire({
+                icon: 'error',
+                title: 'Error!',
+                text: 'An error occurred while updating the coupon. Please try again.',
+                confirmButtonColor: '#ef4444'
+            });
+        }
+    });
+
+    function showError(msg) {
+        const box = document.getElementById("errorBox");
+        box.innerHTML = `<div class="alert alert-danger alert-dismissible fade show">
+            <i class="fas fa-exclamation-circle me-2"></i>${msg}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>`;
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+</script>
+
+<%-include("../../views/parsuals/admin/footer")%>

@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
 /**
  * Transaction Schema
@@ -110,4 +110,4 @@ const TransactionSchema = new mongoose.Schema(
 TransactionSchema.index({ createdAt: -1 });
 TransactionSchema.index({ user: 1, createdAt: -1 });
 
-module.exports = mongoose.model('Transaction', TransactionSchema);
+export default mongoose.model('Transaction', TransactionSchema);

@@ -1,15 +1,20 @@
-require('dotenv').config();
-const express = require('express');
-const path = require('path');
-const router = require('./Router/userRoutes/userRoute');
-const adminRouter = require('./Router/adminRoutes/adminRoute')
-const app = express();
-const session = require('express-session');
-const passport = require('./config/passport');
-const { dbConnect } = require('./config/db');
-const MongoStore = require('connect-mongo');
-const nocache = require('nocache');
+import dotenv from 'dotenv';
+dotenv.config();
+import express from 'express';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import router from './Router/userRoutes/userRoute.js';
+import adminRouter from './Router/adminRoutes/adminRoute.js';
+import session from 'express-session';
+import passport from './config/passport.js';
+import { dbConnect } from './config/db.js';
+import MongoStore from 'connect-mongo';
+import nocache from 'nocache';
 
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const app = express();
 
 dbConnect();
 app.use(nocache());
@@ -35,7 +40,7 @@ app.set('views', [path.join(__dirname, 'views/users'), path.join(__dirname, 'vie
 app.use(express.static(path.join(__dirname, "public")));
 
 app.use('/', router);
-app.use('/admin',adminRouter);
+app.use('/admin', adminRouter);
 
 const PORT = process.env.PORT || 3003;
 

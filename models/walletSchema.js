@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 const { Schema } = mongoose;
 
 const walletSchema = new Schema({
@@ -18,7 +18,7 @@ const walletSchema = new Schema({
             type: String,
             required: true,
             unique: true,
-            default: function() {
+            default: function () {
                 return 'TXN' + Date.now() + Math.random().toString(36).substr(2, 5).toUpperCase();
             }
         },
@@ -61,10 +61,10 @@ const walletSchema = new Schema({
 });
 
 // Update the updatedOn field before saving
-walletSchema.pre('save', function(next) {
+walletSchema.pre('save', function (next) {
     this.updatedOn = new Date();
     next();
 });
 
 const Wallet = mongoose.model('Wallet', walletSchema);
-module.exports = Wallet;
+export default Wallet;

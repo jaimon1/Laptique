@@ -1,8 +1,7 @@
-const { name } = require('ejs');
-const Brand = require('../../models/brandSchema');
-const sharp = require('sharp');
-const Product = require('../../models/productSchema');
-const path = require('path');
+import Brand from '../../models/brandSchema.js';
+import sharp from 'sharp';
+import Product from '../../models/productSchema.js';
+import path from 'path';
 
 const loadBrand = async (req, res) => {
     try {
@@ -103,7 +102,7 @@ const deleteBrand = async (req, res) => {
     }
 }
 
-module.exports = {
+export {
     loadBrand,
     createBrand,
     loadCreateBrand,

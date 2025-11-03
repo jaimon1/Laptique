@@ -27,18 +27,46 @@
             <!-- Sidebar -->
             <div class="col-md-2 sidebar p-3">
                 <h3 class="text-center mb-4">LapTique</h3>
-                <a href="/admin" class="active"><i class="fas fa-chart-line me-2"></i> Dashboard</a>
-                <a href="/admin/loadProduct"><i class="fas fa-box-open me-2"></i> Products</a>
-                <a href="/admin/orders"><i class="fas fa-receipt me-2"></i> Orders</a>
-                <a href="/admin/users"><i class="fas fa-users me-2"></i> Users</a>
-                <a href="/admin/brands"><i class="fas fa-chart-pie me-2"></i> Brands</a>
-                <a href="/admin/loadCoupon"><i class="fas fa-tags me-2"></i> Coupons</a>
-                <a href="/admin/category"><i class="fas fa-list-alt me-2"></i> Category</a>
-                <a href="#"><i class="fas fa-image me-2"></i> Banners</a>
-                <a href="#"><i class="fas fa-percent me-2"></i> Offers</a>
+                <a href="/admin" class="nav-link-item" data-page="dashboard"><i class="fas fa-chart-line me-2"></i> Dashboard</a>
+                <a href="/admin/loadProduct" class="nav-link-item" data-page="products"><i class="fas fa-box-open me-2"></i> Products</a>
+                <a href="/admin/orders" class="nav-link-item" data-page="orders"><i class="fas fa-receipt me-2"></i> Orders</a>
+                <a href="/admin/users" class="nav-link-item" data-page="users"><i class="fas fa-users me-2"></i> Users</a>
+                <a href="/admin/brands" class="nav-link-item" data-page="brands"><i class="fas fa-chart-pie me-2"></i> Brands</a>
+                <a href="/admin/loadCoupon" class="nav-link-item" data-page="coupons"><i class="fas fa-tags me-2"></i> Coupons</a>
+                <a href="/admin/category" class="nav-link-item" data-page="category"><i class="fas fa-list-alt me-2"></i> Category</a>
+                <a href="#" class="nav-link-item" data-page="banners"><i class="fas fa-image me-2"></i> Banners</a>
+                <a href="#" class="nav-link-item" data-page="offers"><i class="fas fa-percent me-2"></i> Offers</a>
                 <div class="mt-5">
                     <a href="#" class="btn btn-outline-light w-100 mb-2"><i class="fas fa-cog me-2"></i> Settings</a>
                     <a href="/admin/logout" class="btn btn-danger w-100"><i class="fas fa-sign-out-alt me-2"></i>
                         Logout</a>
                 </div>
             </div>
+            
+            <script>
+                // Set active navigation based on current URL
+                document.addEventListener('DOMContentLoaded', function() {
+                    const currentPath = window.location.pathname;
+                    const navLinks = document.querySelectorAll('.nav-link-item');
+                    
+                    // Remove active class from all links
+                    navLinks.forEach(link => link.classList.remove('active'));
+                    
+                    // Determine which link should be active
+                    if (currentPath === '/admin' || currentPath === '/admin/') {
+                        document.querySelector('[data-page="dashboard"]').classList.add('active');
+                    } else if (currentPath.includes('/admin/loadProduct') || currentPath.includes('/admin/addProduct') || currentPath.includes('/admin/editProduct')) {
+                        document.querySelector('[data-page="products"]').classList.add('active');
+                    } else if (currentPath.includes('/admin/order')) {
+                        document.querySelector('[data-page="orders"]').classList.add('active');
+                    } else if (currentPath.includes('/admin/user')) {
+                        document.querySelector('[data-page="users"]').classList.add('active');
+                    } else if (currentPath.includes('/admin/brand')) {
+                        document.querySelector('[data-page="brands"]').classList.add('active');
+                    } else if (currentPath.includes('/admin/loadCoupon') || currentPath.includes('/admin/addCoupon') || currentPath.includes('/admin/editCoupon')) {
+                        document.querySelector('[data-page="coupons"]').classList.add('active');
+                    } else if (currentPath.includes('/admin/category')) {
+                        document.querySelector('[data-page="category"]').classList.add('active');
+                    }
+                });
+            </script>
