@@ -69,7 +69,18 @@
                                     <div class="product-image position-relative">
                                         <img src="/Uploads/re-images/<%= productData[i].ProductImages[0] %>"
                                             alt="<%= productData[i].productName %>">
-                                        <div class="product-badge">Popular</div>
+                                        <% 
+                                        const productOffer = productData[i].productOffer || 0;
+                                        const categoryOffer = productData[i].category?.categoryOffer || 0;
+                                        const bestOffer = Math.max(productOffer, categoryOffer);
+                                        %>
+                                        <% if (bestOffer > 0) { %>
+                                            <div class="offer-badge">
+                                                <i class="fas fa-tag"></i><%= bestOffer %>% OFF
+                                            </div>
+                                        <% } else { %>
+                                            <div class="product-badge">Popular</div>
+                                        <% } %>
                                         
                                         <!-- Wishlist Heart Button -->
                                         <button class="wishlist-btn"
@@ -92,12 +103,18 @@
                                         </p>
 
                                         <!-- Price -->
-                                        <div class="product-price mb-3">
-                                            ₹<%= productData[i].variants[0].regularPrice %>
-                                            <span class="text-muted text-decoration-line-through small ms-2">
-                                                ₹<%= productData[i].variants[0].salePrice ||
-                                                    productData[i].variants[0].regularPrice %>
-                                            </span>
+                                        <div class="price-container">
+                                            <% 
+                                            const variant = productData[i].variants[0];
+                                            const hasOffer = variant.salePrice < variant.regularPrice;
+                                            %>
+                                            <% if (hasOffer) { %>
+                                                <span class="regular-price">₹<%= variant.regularPrice %></span>
+                                                <span class="sale-price">₹<%= variant.salePrice %></span>
+                                                <span class="savings-badge">Save ₹<%= variant.regularPrice - variant.salePrice %></span>
+                                            <% } else { %>
+                                                <span class="sale-price">₹<%= variant.regularPrice %></span>
+                                            <% } %>
                                         </div>
 
                                         <!-- Add to Cart Button -->

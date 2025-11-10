@@ -8,6 +8,8 @@ import { uploadDisk, uploads } from '../../helpers/multer.js';
 import * as brandController from '../../controllers/admin/brandController.js';
 import * as adminOrderController from '../../controllers/admin/adminOrderController.js';
 import * as couponController from '../../controllers/admin/couponController.js';
+import * as referralController from '../../controllers/admin/referralController.js';
+import * as salesReportController from '../../controllers/admin/salesReportController.js';
 
 const router = express.Router();
 
@@ -75,6 +77,27 @@ router.get('/editCoupon/:id',adminAuth,couponController.loadEditCoupon);
 router.put('/editCoupon/:id',adminAuth,couponController.updateCoupon);
 router.patch('/toggleCouponStatus/:id',adminAuth,couponController.toggleCouponStatus);
 router.delete('/deleteCoupon/:id',adminAuth,couponController.deleteCoupon);
+
+// Referral Routes
+router.get('/referrals', adminAuth, referralController.loadReferralsPage);
+router.get('/referrals/stats', adminAuth, referralController.getReferralStats);
+router.get('/referrals/details/:userId', adminAuth, referralController.loadReferralDetails);
+router.post('/referrals/credit', adminAuth, referralController.manualCreditReward);
+router.post('/referrals/revoke', adminAuth, referralController.revokeReward);
+router.post('/referrals/settings', adminAuth, referralController.updateSettings);
+
+// Offers Routes
+router.get('/offers', adminAuth, adminController.loadOffersPage);
+router.get('/offers/products', adminAuth, productController.getProductsForOffers);
+router.get('/offers/categories', adminAuth, categoryController.getCategoriesForOffers);
+router.post('/product/add-offer', adminAuth, productController.addProductOffer);
+router.post('/product/remove-offer', adminAuth, productController.removeProductOffer);
+
+// Sales Report Routes
+router.get('/salesReport', adminAuth, salesReportController.loadSalesReport);
+router.get('/salesReport/data', adminAuth, salesReportController.getSalesReportData);
+router.get('/salesReport/download/excel', adminAuth, salesReportController.downloadExcel);
+router.get('/salesReport/download/pdf', adminAuth, salesReportController.downloadPDF);
 
 router.use(errorHandler);
 export default router;

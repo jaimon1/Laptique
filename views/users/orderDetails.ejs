@@ -66,6 +66,7 @@
                                                     order.status === 'Processing' ? 'cog' :
                                                     order.status === 'Shipped' ? 'shipping-fast' :
                                                     order.status === 'Delivered' ? 'check-circle' :
+                                                    order.status === 'Failed' ? 'exclamation-circle' :
                                                     'times-circle' %> me-1"></i>
                                 <%= order.status %>
                             </span>
@@ -185,15 +186,22 @@
                     </h4>
 
                     <% order.orderItems.forEach(item=> { %>
+                        <% if (item.product) { %>
                         <div class="product-item d-flex align-items-center">
                             <div class="me-3">
-                                <img src="/uploads/re-images/<%= item.product.ProductImages[0] %>"
-                                    alt="<%= item.product.productName %>" class="product-image">
+                                <% if (item.product.ProductImages && item.product.ProductImages.length > 0) { %>
+                                    <img src="/uploads/re-images/<%= item.product.ProductImages[0] %>"
+                                        alt="<%= item.product.productName %>" class="product-image"
+                                        onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22100%22 height=%22100%22%3E%3Crect fill=%22%23f0f0f0%22 width=%22100%22 height=%22100%22/%3E%3Ctext fill=%22%23999%22 x=%2250%25%22 y=%2250%25%22 text-anchor=%22middle%22 dy=%22.3em%22%3ENo Image%3C/text%3E%3C/svg%3E'">
+                                <% } else { %>
+                                    <img src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22100%22 height=%22100%22%3E%3Crect fill=%22%23f0f0f0%22 width=%22100%22 height=%22100%22/%3E%3Ctext fill=%22%23999%22 x=%2250%25%22 y=%2250%25%22 text-anchor=%22middle%22 dy=%22.3em%22%3ENo Image%3C/text%3E%3C/svg%3E"
+                                        alt="No Image" class="product-image">
+                                <% } %>
                             </div>
                             <div class="flex-grow-1">
                                 <div class="product-details">
                                     <h6>
-                                        <%= item.product.productName %>
+                                        <%= item.product.productName || 'Product Unavailable' %>
                                     </h6>
                                     <% if (item.variant && item.variant.storage) { %>
                                         <div class="product-variant">
@@ -222,7 +230,11 @@
                                     ₹<%= (item.price * item.quantity).toLocaleString() %>
                                 </div>
                                 <div class="mt-2">
-                                    <% if ((order.status==='Pending' || order.status==='Processing') && item.status!=='Cancelled') { %>
+                                    <% if (item.status==='Cancelled') { %>
+                                        <button class="btn btn-sm btn-secondary" disabled style="cursor: not-allowed; opacity: 0.6;">
+                                            <i class="fas fa-ban me-1"></i>Cancelled
+                                        </button>
+                                    <% } else if ((order.status==='Pending' || order.status==='Processing') && item.status!=='Cancelled') { %>
                                         <button class="btn btn-sm btn-outline-danger" onclick="cancelOrderItem('<%= order._id %>','<%= item._id %>')">
                                             <i class="fas fa-times me-1"></i>Cancel Item
                                         </button>
@@ -235,6 +247,7 @@
                                 </div>
                             </div>
                         </div>
+                        <% } %>
                         <% }) %>
                 </div>
 
@@ -319,7 +332,12 @@
                     </h4>
 
                     <div class="action-buttons">
-                        <% if (order.status==='Pending' || order.status==='Processing' ) { %>
+                        <% if (order.status==='Cancelled') { %>
+                            <button class="btn-secondary" disabled style="cursor: not-allowed;">
+                                <i class="fas fa-ban me-2"></i>
+                                Cancelled
+                            </button>
+                        <% } else if (order.status==='Pending' || order.status==='Processing' ) { %>
                             <button class="btn-danger-custom" onclick="cancelOrder('<%= order._id %>')">
                                 <i class="fas fa-times me-2"></i>
                                 Cancel Order

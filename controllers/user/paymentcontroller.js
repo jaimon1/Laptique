@@ -5,6 +5,68 @@ import Product from '../../models/productSchema.js';
 import Address from '../../models/addressSchema.js';
 import Order from '../../models/orderSchema.js';
 import Coupon from '../../models/couponSchema.js';
+import User from '../../models/userSchema.js';
+
+// Helper function to process referral rewards
+async function processReferralReward(userId) {
+    
+    try {
+        const user = await User.findById(userId);
+        
+        if (!user || !user.referredBy) {
+            return;
+        }
+
+        // Check if this is user's first order
+        const orderCount = await Order.countDocuments({ userId });
+        
+        if (orderCount !== 1) {
+            return;
+        }
+
+        const referrer = await User.findById(user.referredBy);
+       
+        if (!referrer) {
+            return;
+        }
+
+        // Check if reward already given
+        const referralEntry = referrer.referrals.find(
+            ref => ref.userId.toString() === userId.toString()
+        );
+
+        if (referralEntry && referralEntry.rewardGiven) {
+            return;
+        }
+ 
+        // Import wallet service
+        const walletService = await import('../../services/walletService.js');
+        
+        // Credit ₹100 to referrer's wallet
+        const rewardAmount = 100;
+        const walletResult = await walletService.credit(referrer._id, rewardAmount, {
+            source: 'REFERRAL_REWARD',
+            referenceModel: 'User',
+            referenceId: userId.toString(),
+            notes: `Referral reward for inviting ${user.name}`,
+            metadata: {
+                referredUserName: user.name,
+                referredUserEmail: user.email
+            }
+        });
+        
+
+        // Update referral entry to mark reward as given
+        const updateResult = await User.findOneAndUpdate(
+            { _id: referrer._id, 'referrals.userId': userId },
+            { $set: { 'referrals.$.rewardGiven': true } },
+            { new: true }
+        );
+
+    } catch (error) {
+        console.error('Error stack:', error.stack);
+    }
+}
 
 // Create Razorpay order and create a pending Order document
 const createRazorpayOrder = async (req, res) => {
@@ -248,12 +310,16 @@ const verifyRazorpayPayment = async (req, res) => {
             // Clear user's cart
             await Cart.findOneAndUpdate({ userId }, { $set: { items: [] } });
 
+            // Process referral reward if this is user's first order
+            await processReferralReward(userId);
+
             return res.json({ success: true, redirectUrl: `/order-success/${order._id}` });
         } else {
-            // Payment failed/invalid signature
+            // Payment failed/invalid signature - mark as failed
             order.paymentStatus = 'Failed';
+            order.status = 'Failed';
             order.statusHistory.push({
-                status: order.status,
+                status: 'Failed',
                 updatedBy: userId,
                 note: 'Payment verification failed'
             });
@@ -353,9 +419,8 @@ const retryRazorpayOrder = async (req, res) => {
                     retry: 'true'
                 }
             });
-            console.log('✅ Razorpay order created:', rpOrder.id);
+           
         } catch (rzpError) {
-            console.error('❌ Razorpay API Error:', rzpError);
             console.error('Razorpay Error Details:', rzpError.error || rzpError.message);
             return res.status(500).json({
                 success: false,

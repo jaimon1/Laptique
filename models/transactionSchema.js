@@ -51,6 +51,7 @@ const TransactionSchema = new mongoose.Schema(
         'ORDER_CANCEL_REFUND', // auto refund on order cancellation
         'ORDER_RETURN_REFUND', // admin approved return refund
         'WALLET_TOPUP_RAZORPAY', // Razorpay top-up
+        'REFERRAL_REWARD', // referral reward credit
         'ADJUSTMENT', // manual admin adjustments if needed
         'COUPON_DISCOUNT', // optional for analytics breakdown
         'OFFER_DISCOUNT', // optional for analytics breakdown
@@ -69,6 +70,7 @@ const TransactionSchema = new mongoose.Schema(
         'Offer',
         'ReturnRequest',
         'AdminAction',
+        'User',
         'None',
       ],
       default: 'None',

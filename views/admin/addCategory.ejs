@@ -1,147 +1,268 @@
 <%-include("../../views/parsuals/admin/header")%>
-    <div class="col-md-10 p-0">
-        <div class="topbar">
-            <h4><% if(category) { %>Update Category<% } else { %>Add New Category<% } %></h4>
-        </div>
-        <div class="p-4">
-            <div class="card p-4">
-                <h5 class="mb-4">
-                    <i class="fas fa-<% if(category) { %>edit<% } else { %>plus<% } %> me-2"></i>
-                    <% if(category) { %>Update Category Details<% } else { %>Category Information<% } %>
-                </h5>
-                        <form id="categoryForm" class="mt-3" onsubmit="return handleFormSubmission(event)">
-                            <% if (category) { %>
-                                <input type="hidden" id="id" name="id" value="<%= category._id %>">
-                            <% } %>
-                            <div class="mb-4">
-                                <label for="categoryName" class="form-label">Category Name</label>
-                                <input type="text" id="categoryName" name="categoryName" class="form-control"
-                                    placeholder="Enter category name"
-                                    value="<%= category? category.name : '' %>" />
-                                <div class="error" id="name-Error" style="color: var(--danger-color); font-size: 13px; margin-top: 5px;"></div>
-                            </div>
-                            <div class="mb-4">
-                                <label for="description" class="form-label">Description</label>
-                                <textarea id="description" name="description" rows="4" class="form-control"
-                                    placeholder="Enter category description"><%= category? category.description : '' %></textarea>
-                                <div class="error" id="description-Error" style="color: var(--danger-color); font-size: 13px; margin-top: 5px;"></div>
-                            </div>
-                            <div class="d-flex gap-3">
-                                <% if(category) { %>
-                                    <button type="submit" class="btn btn-primary">
-                                        <i class="fas fa-save me-2"></i>Update Category
-                                    </button>
-                                <% } else { %>
-                                    <button type="submit" class="btn btn-primary">
-                                        <i class="fas fa-plus me-2"></i>Add Category
-                                    </button>
-                                <% } %>
-                                <a href="/admin/category" class="btn btn-secondary">
-                                    <i class="fas fa-arrow-left me-2"></i>Back to List
-                                </a>
-                            </div>
-                        </form>
+
+<!-- Main Content Area -->
+<div class="col-md-10 p-0">
+    <!-- Modern Page Header -->
+    <div class="modern-page-header-category">
+        <div class="header-content-category">
+            <div class="header-left-category">
+                <div class="header-icon-category">
+                    <i class="fas fa-<%= category ? 'edit' : 'plus-circle' %>"></i>
+                </div>
+                <div>
+                    <h1><%= category ? 'Update Category' : 'Add New Category' %></h1>
+                    <p><%= category ? 'Edit category details and description' : 'Create a new product category' %></p>
+                </div>
+            </div>
+            <div class="header-actions-category">
+                <a href="/admin/category" class="btn-back-category">
+                    <i class="fas fa-arrow-left"></i>
+                    <span>Back to Categories</span>
+                </a>
             </div>
         </div>
     </div>
-    </div>
-    </div>
 
-    <script>
-        function handleFormSubmission(event) {
-            event.preventDefault();
-            if (!validate()) {
+    <!-- Category Form Container -->
+    <div class="category-form-container">
+        <form id="categoryForm" novalidate>
+            <% if (category) { %>
+                <input type="hidden" id="categoryId" name="id" value="<%= category._id %>">
+            <% } %>
+            
+            <!-- Category Information Card -->
+            <div class="form-card-category">
+                <div class="card-header-custom-category">
+                    <i class="fas fa-info-circle"></i>
+                    <h3>Category Information</h3>
+                </div>
+                <div class="card-body-custom-category">
+                    <!-- Category Name -->
+                    <div class="form-group-modern-category">
+                        <label for="categoryName" class="form-label-modern-category">
+                            <i class="fas fa-tag"></i>
+                            Category Name
+                            <span class="required">*</span>
+                        </label>
+                        <input type="text" 
+                            id="categoryName" 
+                            class="form-control-modern-category" 
+                            name="categoryName"
+                            placeholder="Enter category name (e.g., Laptops, Smartphones)" 
+                            required 
+                            minlength="2" 
+                            maxlength="50"
+                            value="<%= category ? category.name : '' %>">
+                        <div class="invalid-feedback-category">Category name must be between 2 and 50 characters</div>
+                        <div class="char-count-category"><span id="nameCharCount">0</span>/50</div>
+                        <div class="help-text-category">
+                            <i class="fas fa-info-circle"></i>
+                            Use only letters and spaces
+                        </div>
+                    </div>
+
+                    <!-- Description -->
+                    <div class="form-group-modern-category">
+                        <label for="description" class="form-label-modern-category">
+                            <i class="fas fa-align-left"></i>
+                            Description
+                            <span class="required">*</span>
+                        </label>
+                        <textarea 
+                            id="description" 
+                            class="form-control-modern-category textarea-category" 
+                            name="description"
+                            placeholder="Enter a detailed description of this category..." 
+                            required 
+                            minlength="10" 
+                            maxlength="500"
+                            rows="5"><%= category ? category.description : '' %></textarea>
+                        <div class="invalid-feedback-category">Description must be between 10 and 500 characters</div>
+                        <div class="char-count-category"><span id="descCharCount">0</span>/500</div>
+                        <div class="help-text-category">
+                            <i class="fas fa-lightbulb"></i>
+                            Provide a clear description to help users understand this category
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Form Actions -->
+            <div class="form-actions-category">
+                <button type="submit" class="btn-submit-category" id="submitBtn">
+                    <i class="fas fa-<%= category ? 'save' : 'check-circle' %>"></i>
+                    <span><%= category ? 'Update Category' : 'Add Category' %></span>
+                    <div class="spinner-border spinner-border-sm" role="status" style="display: none;">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                </button>
+                <a href="/admin/category" class="btn-cancel-category">
+                    <i class="fas fa-times"></i>
+                    <span>Cancel</span>
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+</div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const form = document.getElementById('categoryForm');
+        const categoryNameInput = document.getElementById('categoryName');
+        const descriptionInput = document.getElementById('description');
+        const submitBtn = document.getElementById('submitBtn');
+        const nameCharCount = document.getElementById('nameCharCount');
+        const descCharCount = document.getElementById('descCharCount');
+        const isUpdate = <%= category ? 'true' : 'false' %>;
+
+        // Initialize character counters
+        nameCharCount.textContent = categoryNameInput.value.length;
+        descCharCount.textContent = descriptionInput.value.length;
+
+        // Character counter for name
+        categoryNameInput.addEventListener('input', function() {
+            const length = this.value.length;
+            nameCharCount.textContent = length;
+            
+            if (length > 50) {
+                this.value = this.value.substring(0, 50);
+                nameCharCount.textContent = 50;
+            }
+        });
+
+        // Character counter for description
+        descriptionInput.addEventListener('input', function() {
+            const length = this.value.length;
+            descCharCount.textContent = length;
+            
+            if (length > 500) {
+                this.value = this.value.substring(0, 500);
+                descCharCount.textContent = 500;
+            }
+        });
+
+        // Form validation and submission
+        form.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            // Clear previous errors
+            clearErrors();
+            
+            let isValid = true;
+
+            // Validate category name
+            const categoryName = categoryNameInput.value.trim();
+            if (categoryName === '') {
+                showFieldError(categoryNameInput, 'Category name is required');
+                isValid = false;
+            } else if (categoryName.length < 2) {
+                showFieldError(categoryNameInput, 'Category name must be at least 2 characters');
+                isValid = false;
+            } else if (categoryName.length > 50) {
+                showFieldError(categoryNameInput, 'Category name must not exceed 50 characters');
+                isValid = false;
+            } else if (!/^[a-zA-Z\s&'-]+$/.test(categoryName)) {
+                showFieldError(categoryNameInput, 'Category name can only contain letters, spaces, and &\'-');
+                isValid = false;
+            }
+
+            // Validate description
+            const description = descriptionInput.value.trim();
+            if (description === '') {
+                showFieldError(descriptionInput, 'Description is required');
+                isValid = false;
+            } else if (description.length < 10) {
+                showFieldError(descriptionInput, 'Description must be at least 10 characters');
+                isValid = false;
+            } else if (description.length > 500) {
+                showFieldError(descriptionInput, 'Description must not exceed 500 characters');
+                isValid = false;
+            }
+
+            if (!isValid) {
                 return false;
             }
 
-            const categoryName = document.getElementById("categoryName").value.trim();
-         
-            const description = document.getElementById("description").value.trim();
-            const idElement = document.getElementById('id');
-            const id = idElement ? idElement.value.trim() : null;
-            fetch("/admin/addCategory", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({ categoryName, description, id })
-            })
-                .then(response => {
-                    if (!response.ok) {
-                        return response.json().then(err => {
-                            throw new Error(err.message);
-                        });
-                    }
-                    return response.json();
-                })
-                .then(data => {
-                    if (data.message === "Category Updated Successfully") {
-                        Swal.fire({
-                            icon: "success",
-                            title: "Category Updated",
-                            text: "Category Updated successfully!",
-                            
-                        })
-                    } else {
-                        Swal.fire({
-                            icon: "success",
-                            title: "Category Added",
-                            text: "New category has been added successfully!",
-                        }).then(() => {
-                            // Clear form after success
-                            document.getElementById("categoryForm").reset();
-                            clearErrorMessages();
-                        });
-                    }
-                })
-                .catch(error => {
-                    if (error.message === "Category Already Exists") {
-                        Swal.fire({
-                            icon: "error",
-                            title: "Oops",
-                            text: "Category Already Exists",
-                        });
-                    } else if(err) {
-                        Swal.fire({
-                            icon: "error",
-                            title: "Oops",
-                            text: "An error occurred while adding the category.",
-                        });
-                    }
+            // Show loading state
+            submitBtn.disabled = true;
+            submitBtn.querySelector('.spinner-border').style.display = 'inline-block';
+            submitBtn.querySelector('span').textContent = isUpdate ? 'Updating...' : 'Adding...';
+
+            // Prepare data
+            const formData = {
+                categoryName: categoryName,
+                description: description
+            };
+
+            if (isUpdate) {
+                formData.id = document.getElementById('categoryId').value;
+            }
+
+            try {
+                const response = await fetch('/admin/addCategory', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(formData)
                 });
-        }
 
-        function validate() {
-            clearErrorMessages();
-            let isValid = true;
+                const data = await response.json();
 
-            const name = document.getElementById("categoryName").value.trim();
-            const description = document.getElementById("description").value.trim();
+                if (!response.ok) {
+                    throw new Error(data.message || 'Failed to save category');
+                }
 
-            if (!name) {
-                displayError("name-Error", "Please enter a name");
-                isValid = false;
-            } else if (!/^[a-zA-Z\s]+$/.test(name)) {
-                displayError("name-Error", "Category Name should contain only alphabetic characters");
-                isValid = false;
+                // Show success message
+                Swal.fire({
+                    icon: 'success',
+                    title: isUpdate ? 'Category Updated!' : 'Category Added!',
+                    text: data.message,
+                    timer: 2000,
+                    showConfirmButton: false
+                }).then(() => {
+                    // Redirect to category listing
+                    window.location.href = '/admin/category';
+                });
+
+            } catch (error) {
+                // Re-enable button
+                submitBtn.disabled = false;
+                submitBtn.querySelector('.spinner-border').style.display = 'none';
+                submitBtn.querySelector('span').textContent = isUpdate ? 'Update Category' : 'Add Category';
+
+                // Show error message
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error!',
+                    text: error.message || 'An error occurred while saving the category',
+                    confirmButtonColor: '#ef4444'
+                });
             }
+        });
 
-            if (!description) {
-                displayError("description-Error", "Please enter the description");
-                isValid = false;
+        function showFieldError(input, message) {
+            input.classList.add('is-invalid');
+            const feedback = input.nextElementSibling;
+            if (feedback && feedback.classList.contains('invalid-feedback-category')) {
+                feedback.textContent = message;
+                feedback.style.display = 'block';
             }
-
-            return isValid;
         }
 
-        function displayError(elementId, message) {
-            document.getElementById(elementId).textContent = message;
+        function clearErrors() {
+            const inputs = form.querySelectorAll('.form-control-modern-category');
+            inputs.forEach(input => {
+                input.classList.remove('is-invalid');
+            });
+            const feedbacks = form.querySelectorAll('.invalid-feedback-category');
+            feedbacks.forEach(feedback => {
+                feedback.style.display = 'none';
+            });
         }
+    });
+</script>
 
-        function clearErrorMessages() {
-            const errors = document.querySelectorAll(".error");
-            errors.forEach(e => e.textContent = "");
-        }
-    </script>
-
-    <%-include("../../views/parsuals/admin/footer")%>
+<%-include("../../views/parsuals/admin/footer")%>

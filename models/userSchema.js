@@ -57,15 +57,30 @@ const userSchema = new Schema({
         type: Date,
         default: Date.now
     },
-    referalCode: {
-        type: String
+    // New referral system fields
+    referralCode: {
+        type: String,
+        unique: true,
+        sparse: true
     },
-    radeemed: {
-        type: Boolean
-    },
-    radeemedUsers: [{
+    referredBy: {
         type: Schema.Types.ObjectId,
-        ref: "User"
+        ref: "User",
+        default: null
+    },
+    referrals: [{
+        userId: {
+            type: Schema.Types.ObjectId,
+            ref: "User"
+        },
+        registeredOn: {
+            type: Date,
+            default: Date.now
+        },
+        rewardGiven: {
+            type: Boolean,
+            default: false
+        }
     }],
     searchHistory: [{
         category: {
@@ -91,11 +106,11 @@ const userSchema = new Schema({
         default: null
     },
     dateOfBirth: {
-        type:Date,
+        type: Date,
         required: false
     },
     gender: {
-        type : String,
+        type: String,
         required: false
     }
 });

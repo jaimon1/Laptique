@@ -214,9 +214,7 @@
 
                 // Clear wishlist button
                 document.getElementById('clearWishlistBtn')?.addEventListener('click', () => {
-                    if (confirm('Are you sure you want to clear your entire wishlist?')) {
-                        clearWishlist();
-                    }
+                    confirmClearWishlist();
                 });
             });
 
@@ -292,15 +290,36 @@
                         updateHeaderCounts(data.cartCount, data.wishlistCount);
                         updateWishlistHeader(data.wishlistCount);
 
-                        if (data.wishlistCount === 0) location.reload();
+                        // Show success message
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Moved to Cart!',
+                            text: data.message || 'Item successfully moved to your cart',
+                            timer: 2000,
+                            showConfirmButton: false
+                        });
 
-                        showAlert(data.message, 'success');
+                        if (data.wishlistCount === 0) {
+                            setTimeout(() => {
+                                location.reload();
+                            }, 2000);
+                        }
                     } else {
-                        showAlert(data.message || 'Unable to move item to cart', 'error');
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Error!',
+                            text: data.message || 'Unable to move item to cart',
+                            confirmButtonColor: '#ef4444'
+                        });
                     }
                 } catch (error) {
                     console.error('Error moving to cart:', error);
-                    showAlert('Failed to move item to cart', 'error');
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Error!',
+                        text: 'Failed to move item to cart. Please try again.',
+                        confirmButtonColor: '#ef4444'
+                    });
                 } finally {
                     buttonElement.disabled = false;
                     buttonElement.classList.remove('btn-loading');
@@ -309,9 +328,59 @@
             }
 
 
+            // Confirm clear wishlist with SweetAlert
+            async function confirmClearWishlist() {
+                const result = await Swal.fire({
+                    title: 'Clear Wishlist?',
+                    html: 'Are you sure you want to remove <strong>all items</strong> from your wishlist?<br><small class="text-muted">This action cannot be undone.</small>',
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#ef4444',
+                    cancelButtonColor: '#6b7280',
+                    confirmButtonText: '<i class="fas fa-trash me-2"></i>Yes, Clear All',
+                    cancelButtonText: '<i class="fas fa-times me-2"></i>Cancel',
+                    reverseButtons: true,
+                    customClass: {
+                        confirmButton: 'btn-swal-confirm',
+                        cancelButton: 'btn-swal-cancel'
+                    }
+                });
+
+                if (result.isConfirmed) {
+                    // Show loading
+                    Swal.fire({
+                        title: 'Clearing Wishlist...',
+                        html: 'Please wait while we clear your wishlist.',
+                        allowOutsideClick: false,
+                        allowEscapeKey: false,
+                        didOpen: () => {
+                            Swal.showLoading();
+                        }
+                    });
+                    
+                    await clearWishlist();
+                }
+            }
+
             // Remove from wishlist function
             async function removeFromWishlist(productId, buttonElement) {
-                if (!confirm('Are you sure you want to remove this item from your wishlist?')) {
+                const result = await Swal.fire({
+                    title: 'Remove from Wishlist?',
+                    html: 'Are you sure you want to remove this item from your wishlist?',
+                    icon: 'question',
+                    showCancelButton: true,
+                    confirmButtonColor: '#ef4444',
+                    cancelButtonColor: '#6b7280',
+                    confirmButtonText: '<i class="fas fa-trash me-2"></i>Yes, Remove',
+                    cancelButtonText: '<i class="fas fa-times me-2"></i>Cancel',
+                    reverseButtons: true,
+                    customClass: {
+                        confirmButton: 'btn-swal-confirm',
+                        cancelButton: 'btn-swal-cancel'
+                    }
+                });
+
+                if (!result.isConfirmed) {
                     return;
                 }
 
@@ -346,18 +415,37 @@
                         // Update header text
                         updateWishlistHeader(data.wishlistCount);
 
+                        // Show success message
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Removed!',
+                            text: data.message || 'Item removed from wishlist',
+                            timer: 2000,
+                            showConfirmButton: false
+                        });
+
                         // Check if wishlist is empty
                         if (data.wishlistCount === 0) {
-                            location.reload();
+                            setTimeout(() => {
+                                location.reload();
+                            }, 2000);
                         }
-
-                        showAlert(data.message, 'success');
                     } else {
-                        showAlert(data.message, 'error');
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Error!',
+                            text: data.message || 'Failed to remove item',
+                            confirmButtonColor: '#ef4444'
+                        });
                     }
                 } catch (error) {
                     console.error('Error removing from wishlist:', error);
-                    showAlert('Failed to remove item from wishlist', 'error');
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Error!',
+                        text: 'Failed to remove item from wishlist. Please try again.',
+                        confirmButtonColor: '#ef4444'
+                    });
                 } finally {
                     // Reset button state
                     buttonElement.disabled = false;
@@ -379,13 +467,31 @@
                     const data = await response.json();
 
                     if (data.success) {
-                        location.reload();
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Wishlist Cleared!',
+                            text: 'All items have been removed from your wishlist.',
+                            timer: 2000,
+                            showConfirmButton: false
+                        }).then(() => {
+                            location.reload();
+                        });
                     } else {
-                        showAlert(data.message, 'error');
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Error!',
+                            text: data.message || 'Failed to clear wishlist',
+                            confirmButtonColor: '#ef4444'
+                        });
                     }
                 } catch (error) {
                     console.error('Error clearing wishlist:', error);
-                    showAlert('Failed to clear wishlist', 'error');
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Error!',
+                        text: 'Failed to clear wishlist. Please try again.',
+                        confirmButtonColor: '#ef4444'
+                    });
                 }
             }
 
@@ -451,6 +557,58 @@
                 }, 5000);
             }
         </script>
+
+        <style>
+            /* SweetAlert Custom Styles */
+            .btn-swal-confirm,
+            .btn-swal-cancel {
+                padding: 10px 24px !important;
+                font-weight: 700 !important;
+                border-radius: 10px !important;
+                font-size: 14px !important;
+                display: inline-flex !important;
+                align-items: center !important;
+                gap: 8px !important;
+                transition: all 0.3s !important;
+            }
+
+            .btn-swal-confirm:hover {
+                transform: translateY(-2px) !important;
+                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2) !important;
+            }
+
+            .btn-swal-cancel:hover {
+                transform: translateY(-2px) !important;
+                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15) !important;
+            }
+
+            .swal2-popup {
+                border-radius: 16px !important;
+                padding: 24px !important;
+            }
+
+            .swal2-title {
+                font-size: 24px !important;
+                font-weight: 800 !important;
+                color: #1e293b !important;
+            }
+
+            .swal2-html-container {
+                font-size: 15px !important;
+                color: #64748b !important;
+            }
+
+            .swal2-icon {
+                border-width: 3px !important;
+            }
+
+            /* Loading state for buttons */
+            .btn-loading {
+                position: relative;
+                pointer-events: none;
+                opacity: 0.7;
+            }
+        </style>
 
         <%-include("../../views/parsuals/user/footer")%>
 </body>

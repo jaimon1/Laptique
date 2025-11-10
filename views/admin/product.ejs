@@ -123,104 +123,104 @@
                         </tr>
                     </thead>
                     <tbody id="productTableBody">
-                    <% for(let i=0; i < productData.length; i++) { const product=productData[i] %>
-                        <tr class="product-row">
-                            <td>
-                                <img src="/uploads/re-images/<%= productData[i].ProductImages[0] %>" alt="Product"
-                                    class="product-image">
-                            </td>
-                            <td>
-                                <div class="product-name">
-                                    <%= product.productName %>
-                                </div>
-                            </td>
-                            <td>
-                                <span class="category-badge">
-                                    <%= product.category ? product.category.name : 'No category' %>
-                                </span>
-                            </td>
-                            <td>
-                                <span class="brand-badge">
-                                    <%= product.brand ? product.brand.name : 'No brand' %>
-                                </span>
-                            </td>
-                            <td id="displayPrice<%= i %>">
-                                <div class="price-display">
-                                    <% if(product?.variants && product.variants[0]) { %>
-                                        ₹<%= product.variants[0].salePrice || product.variants[0].regularPrice %>
-                                            <% } else { %>
-                                                N/A
-                                                <% } %>
-                                </div>
-                            </td>
-                            <td id="displayQuantity<%= i %>">
-                                <span
-                                    class="stock-badge <%= product.variants[0]?.quantity > 10 ? 'stock-high' : product.variants[0]?.quantity > 0 ? 'stock-low' : 'stock-out' %>">
-                                    <%= product.variants[0]?.quantity || 0 %>
-                                </span>
-                            </td>
-                            <td>
-                                <button class="btn-variant" type="button" data-bs-toggle="collapse"
-                                    data-bs-target="#variant<%= i %>">
-                                    <i class="fas fa-eye me-1"></i>View (<%= product.variants.length %>)
-                                </button>
-                                <div class="collapse mt-2" id="variant<%= i %>">
-                                    <div class="variant-selector">
-                                        <select class="form-select form-select-sm"
-                                            onchange="updatePrice(this, <%= i %>)">
-                                            <option selected disabled>Select Variant</option>
-                                            <% product.variants.forEach(function(variant){ %>
-                                                <option value="<%= variant.regularPrice %>"
-                                                    data-sale="<%= variant.salePrice %>"
-                                                    data-regular="<%= variant.regularPrice %>"
-                                                    data-quantity="<%= variant.quantity %>">
-                                                    <%= variant.storage %> - ₹<%= variant.salePrice ||
-                                                            variant.regularPrice %> (Stock: <%= variant.quantity %>)
-                                                </option>
-                                                <% }) %>
-                                        </select>
+                        <% for(let i=0; i < productData.length; i++) { const product=productData[i] %>
+                            <tr class="product-row">
+                                <td>
+                                    <img src="/uploads/re-images/<%= productData[i].ProductImages[0] %>" alt="Product"
+                                        class="product-image">
+                                </td>
+                                <td>
+                                    <div class="product-name">
+                                        <%= product.productName %>
                                     </div>
-                                </div>
-                            </td>
-                            <td>
-                                <% if(product.isBlocked===false) { %>
-                                    <span class="status-badge status-active">
-                                        <i class="fas fa-check-circle me-1"></i>Active
+                                </td>
+                                <td>
+                                    <span class="category-badge">
+                                        <%= product.category ? product.category.name : 'No category' %>
                                     </span>
-                                    <% } else { %>
-                                        <span class="status-badge status-blocked">
-                                            <i class="fas fa-ban me-1"></i>Blocked
-                                        </span>
-                                        <% } %>
-                            </td>
-                            <td>
-                                <div class="action-buttons-product">
-                                    <a href="/admin/editProduct/<%= product._id %>" class="btn-action btn-edit"
-                                        title="Edit">
-                                        <i class="fas fa-edit"></i>
-                                    </a>
-                                    <button class="btn-action btn-delete"
-                                        onclick="deleteProduct('<%= product._id %>', '<%= currentPage %>')"
-                                        title="Delete">
-                                        <i class="fas fa-trash"></i>
+                                </td>
+                                <td>
+                                    <span class="brand-badge">
+                                        <%= product.brand ? product.brand.name : 'No brand' %>
+                                    </span>
+                                </td>
+                                <td id="displayPrice<%= i %>">
+                                    <div class="price-display">
+                                        <% if(product?.variants && product.variants[0]) { %>
+                                            ₹<%= product.variants[0].salePrice || product.variants[0].regularPrice %>
+                                                <% } else { %>
+                                                    N/A
+                                                    <% } %>
+                                    </div>
+                                </td>
+                                <td id="displayQuantity<%= i %>">
+                                    <span
+                                        class="stock-badge <%= product.variants[0]?.quantity > 10 ? 'stock-high' : product.variants[0]?.quantity > 0 ? 'stock-low' : 'stock-out' %>">
+                                        <%= product.variants[0]?.quantity || 0 %>
+                                    </span>
+                                </td>
+                                <td>
+                                    <button class="btn-variant" type="button" data-bs-toggle="collapse"
+                                        data-bs-target="#variant<%= i %>">
+                                        <i class="fas fa-eye me-1"></i>View (<%= product.variants.length %>)
                                     </button>
+                                    <div class="collapse mt-2" id="variant<%= i %>">
+                                        <div class="variant-selector">
+                                            <select class="form-select form-select-sm"
+                                                onchange="updatePrice(this, <%= i %>)">
+                                                <option selected disabled>Select Variant</option>
+                                                <% product.variants.forEach(function(variant){ %>
+                                                    <option value="<%= variant.regularPrice %>"
+                                                        data-sale="<%= variant.salePrice %>"
+                                                        data-regular="<%= variant.regularPrice %>"
+                                                        data-quantity="<%= variant.quantity %>">
+                                                        <%= variant.storage %> - ₹<%= variant.salePrice ||
+                                                                variant.regularPrice %> (Stock: <%= variant.quantity %>)
+                                                    </option>
+                                                    <% }) %>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
                                     <% if(product.isBlocked===false) { %>
-                                        <button class="btn-action btn-block-product"
-                                            onclick="toggleProductStatus('<%= product._id %>', true, this)"
-                                            title="Block">
-                                            <i class="fas fa-ban"></i>
-                                        </button>
+                                        <span class="status-badge status-active">
+                                            <i class="fas fa-check-circle me-1"></i>Active
+                                        </span>
                                         <% } else { %>
-                                            <button class="btn-action btn-unblock-product"
-                                                onclick="toggleProductStatus('<%= product._id %>', false, this)"
-                                                title="Unblock">
-                                                <i class="fas fa-check-circle"></i>
-                                            </button>
+                                            <span class="status-badge status-blocked">
+                                                <i class="fas fa-ban me-1"></i>Blocked
+                                            </span>
                                             <% } %>
-                                </div>
-                            </td>
-                        </tr>
-                        <% } %>
+                                </td>
+                                <td>
+                                    <div class="action-buttons-product">
+                                        <a href="/admin/editProduct/<%= product._id %>" class="btn-action btn-edit"
+                                            title="Edit">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                        <button class="btn-action btn-delete"
+                                            onclick="deleteProduct('<%= product._id %>', '<%= currentPage %>')"
+                                            title="Delete">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                        <% if(product.isBlocked===false) { %>
+                                            <button class="btn-action btn-block-product"
+                                                onclick="toggleProductStatus('<%= product._id %>', true, this)"
+                                                title="Block">
+                                                <i class="fas fa-ban"></i>
+                                            </button>
+                                            <% } else { %>
+                                                <button class="btn-action btn-unblock-product"
+                                                    onclick="toggleProductStatus('<%= product._id %>', false, this)"
+                                                    title="Unblock">
+                                                    <i class="fas fa-check-circle"></i>
+                                                </button>
+                                                <% } %>
+                                    </div>
+                                </td>
+                            </tr>
+                            <% } %>
                     </tbody>
                 </table>
             </div>
@@ -698,96 +698,96 @@
 
         // Toggle product status
         async function toggleProductStatus(productId, shouldBlock, buttonElement) {
-                const action = shouldBlock ? 'block' : 'unblock';
+            const action = shouldBlock ? 'block' : 'unblock';
 
-                const result = await Swal.fire({
-                    title: `${action.charAt(0).toUpperCase() + action.slice(1)} Product?`,
-                    text: `Are you sure you want to ${action} this product?`,
-                    icon: 'warning',
-                    showCancelButton: true,
-                    confirmButtonColor: shouldBlock ? '#ef4444' : '#10b981',
-                    cancelButtonColor: '#6b7280',
-                    confirmButtonText: `Yes, ${action}!`,
-                    cancelButtonText: 'Cancel'
+            const result = await Swal.fire({
+                title: `${action.charAt(0).toUpperCase() + action.slice(1)} Product?`,
+                text: `Are you sure you want to ${action} this product?`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: shouldBlock ? '#ef4444' : '#10b981',
+                cancelButtonColor: '#6b7280',
+                confirmButtonText: `Yes, ${action}!`,
+                cancelButtonText: 'Cancel'
+            });
+
+            if (!result.isConfirmed) return;
+
+            buttonElement.disabled = true;
+            const originalHTML = buttonElement.innerHTML;
+            buttonElement.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+
+            try {
+                const url = shouldBlock
+                    ? `/admin/blockProduct?id=${productId}&page=<%= currentPage %>`
+                    : `/admin/unblockProduct?id=${productId}&page=<%= currentPage %>`;
+
+                const response = await fetch(url, {
+                    method: 'GET',
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
                 });
 
-                if (!result.isConfirmed) return;
+                if (response.ok) {
+                    const row = buttonElement.closest('tr');
+                    const statusCell = row.querySelector('td:nth-child(8)');
 
-                buttonElement.disabled = true;
-                const originalHTML = buttonElement.innerHTML;
-                buttonElement.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
-
-                try {
-                    const url = shouldBlock
-                        ? `/admin/blockProduct?id=${productId}&page=<%= currentPage %>`
-                        : `/admin/unblockProduct?id=${productId}&page=<%= currentPage %>`;
-
-                    const response = await fetch(url, {
-                        method: 'GET',
-                        headers: { 'X-Requested-With': 'XMLHttpRequest' }
-                    });
-
-                    if (response.ok) {
-                        const row = buttonElement.closest('tr');
-                        const statusCell = row.querySelector('td:nth-child(8)');
-
-                        if (shouldBlock) {
-                            buttonElement.className = 'btn-action btn-unblock-product';
-                            buttonElement.innerHTML = '<i class="fas fa-check-circle"></i>';
-                            buttonElement.onclick = function () { toggleProductStatus(productId, false, this); };
-                            buttonElement.title = 'Unblock';
-                            if (statusCell) {
-                                statusCell.innerHTML = '<span class="status-badge status-blocked"><i class="fas fa-ban me-1"></i>Blocked</span>';
-                            }
-                        } else {
-                            buttonElement.className = 'btn-action btn-block-product';
-                            buttonElement.innerHTML = '<i class="fas fa-ban"></i>';
-                            buttonElement.onclick = function () { toggleProductStatus(productId, true, this); };
-                            buttonElement.title = 'Block';
-                            if (statusCell) {
-                                statusCell.innerHTML = '<span class="status-badge status-active"><i class="fas fa-check-circle me-1"></i>Active</span>';
-                            }
+                    if (shouldBlock) {
+                        buttonElement.className = 'btn-action btn-unblock-product';
+                        buttonElement.innerHTML = '<i class="fas fa-check-circle"></i>';
+                        buttonElement.onclick = function () { toggleProductStatus(productId, false, this); };
+                        buttonElement.title = 'Unblock';
+                        if (statusCell) {
+                            statusCell.innerHTML = '<span class="status-badge status-blocked"><i class="fas fa-ban me-1"></i>Blocked</span>';
                         }
-                        buttonElement.disabled = false;
-
-                        // Update stats
-                        const activeCount = document.getElementById('activeProductsCount');
-                        const blockedCount = document.getElementById('blockedProductsCount');
-                        if (activeCount && blockedCount) {
-                            let active = parseInt(activeCount.textContent);
-                            let blocked = parseInt(blockedCount.textContent);
-                            if (shouldBlock) {
-                                active--;
-                                blocked++;
-                            } else {
-                                active++;
-                                blocked--;
-                            }
-                            activeCount.textContent = active;
-                            blockedCount.textContent = blocked;
-                        }
-
-                        Swal.fire({
-                            icon: 'success',
-                            title: 'Success!',
-                            text: `Product ${shouldBlock ? 'blocked' : 'unblocked'} successfully`,
-                            timer: 2000,
-                            showConfirmButton: false
-                        });
                     } else {
-                        throw new Error('Failed to update product status');
+                        buttonElement.className = 'btn-action btn-block-product';
+                        buttonElement.innerHTML = '<i class="fas fa-ban"></i>';
+                        buttonElement.onclick = function () { toggleProductStatus(productId, true, this); };
+                        buttonElement.title = 'Block';
+                        if (statusCell) {
+                            statusCell.innerHTML = '<span class="status-badge status-active"><i class="fas fa-check-circle me-1"></i>Active</span>';
+                        }
                     }
-                } catch (error) {
-                    console.error('Error:', error);
-                    buttonElement.innerHTML = originalHTML;
                     buttonElement.disabled = false;
+
+                    // Update stats
+                    const activeCount = document.getElementById('activeProductsCount');
+                    const blockedCount = document.getElementById('blockedProductsCount');
+                    if (activeCount && blockedCount) {
+                        let active = parseInt(activeCount.textContent);
+                        let blocked = parseInt(blockedCount.textContent);
+                        if (shouldBlock) {
+                            active--;
+                            blocked++;
+                        } else {
+                            active++;
+                            blocked--;
+                        }
+                        activeCount.textContent = active;
+                        blockedCount.textContent = blocked;
+                    }
+
                     Swal.fire({
-                        icon: 'error',
-                        title: 'Error!',
-                        text: 'Failed to update product status. Please try again.',
-                        confirmButtonColor: '#ef4444'
+                        icon: 'success',
+                        title: 'Success!',
+                        text: `Product ${shouldBlock ? 'blocked' : 'unblocked'} successfully`,
+                        timer: 2000,
+                        showConfirmButton: false
                     });
+                } else {
+                    throw new Error('Failed to update product status');
                 }
+            } catch (error) {
+                console.error('Error:', error);
+                buttonElement.innerHTML = originalHTML;
+                buttonElement.disabled = false;
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error!',
+                    text: 'Failed to update product status. Please try again.',
+                    confirmButtonColor: '#ef4444'
+                });
+            }
         }
 
         // Delete product

@@ -18,9 +18,7 @@ async function creditWallet(userId, amount, description, orderId) {
             referenceId: orderId,
             notes: description
         });
-        console.log(`✅ Wallet credited: ₹${amount} for user ${userId}`);
     } catch (error) {
-        console.error('❌ Error crediting wallet:', error);
         throw error;
     }
 }
@@ -39,13 +37,19 @@ const loadOrders = async (req, res) => {
         const skip = (page - 1) * limit;
         const search = req.query.search || '';
 
-        // Build search query
-        let searchQuery = { userId };
+        // Build search query - show all orders including failed payments
+        let searchQuery = { 
+            userId
+        };
+        
         if (search) {
-            searchQuery.$or = [
-                { orderId: { $regex: search, $options: 'i' } },
-                { status: { $regex: search, $options: 'i' } }
-            ];
+            searchQuery.$and = searchQuery.$and || [];
+            searchQuery.$and.push({
+                $or: [
+                    { orderId: { $regex: search, $options: 'i' } },
+                    { status: { $regex: search, $options: 'i' } }
+                ]
+            });
         }
 
         // Get orders with pagination

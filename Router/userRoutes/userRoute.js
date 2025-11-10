@@ -10,6 +10,7 @@ import * as checkoutController from '../../controllers/user/checkoutController.j
 import * as orderController from '../../controllers/user/orderController.js';
 import * as paymentController from '../../controllers/user/paymentcontroller.js';
 import * as walletController from '../../controllers/user/walletController.js';
+import * as referralController from '../../controllers/user/referralController.js';
 import { uploadDisk, uploads } from '../../helpers/multer.js';
 
 const router = express.Router();
@@ -115,6 +116,11 @@ router.get('/wallet', walletController.getWalletPage);
 router.get('/wallet/history', walletController.getWalletHistory);
 router.post('/wallet/topup/init', walletController.postTopupInit);
 router.post('/wallet/topup/verify', walletController.postTopupVerify);
+
+// Referral routes
+router.get('/referral/data', referralController.getReferralData);
+router.get('/referral-history', referralController.loadReferralHistory);
+router.post('/referral/process-reward', referralController.processReferralReward);
 
 router.use(errorHandler);
 export default router;

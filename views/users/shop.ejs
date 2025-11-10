@@ -8,6 +8,7 @@
     <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <link rel="stylesheet" href="/css/shop.css">
+    <link rel="stylesheet" href="/css/offers.css">
 </head>
 
 <body>
@@ -167,12 +168,18 @@
                                                 onerror="this.src='/images/placeholder.jpg'">
                                             <% if (product.totalQuantity===0) { %>
                                                 <div class="product-badge out-of-stock-badge">Out of Stock</div>
-                                                <% } else if (product.productOffer> 0) { %>
-                                                    <div class="product-badge">
-                                                        <%= product.productOffer %>% OFF
-                                                    </div>
-                                                    <% } else { %>
-                                                        <% } %>
+                                                <% } else { %>
+                                                    <% 
+                                                    const productOffer = product.productOffer || 0;
+                                                    const categoryOffer = product.category?.categoryOffer || 0;
+                                                    const bestOffer = Math.max(productOffer, categoryOffer);
+                                                    %>
+                                                    <% if (bestOffer > 0) { %>
+                                                        <div class="offer-badge">
+                                                            <i class="fas fa-tag"></i><%= bestOffer %>% OFF
+                                                        </div>
+                                                    <% } %>
+                                                <% } %>
                                             
                                             <!-- Wishlist Heart Button -->
                                             <% 
@@ -192,11 +199,18 @@
                                             <p class="product-description text-muted small mb-2">
                                                 <%= product.shortDescription %>
                                             </p>
-                                            <div class="product-price mb-3">
-                                                ₹<%= product.minVariantPrice %>
-                                                <% if (product.maxVariantPrice> product.minVariantPrice) { %>
-                                                    <span class="text-muted text-decoration-line-through small ms-2">₹<%= product.maxVariantPrice %></span>
-                                                    <% } %>
+                                            <div class="price-container">
+                                                <% 
+                                                const variant = product.variants && product.variants[0];
+                                                const hasOffer = variant && variant.salePrice < variant.regularPrice;
+                                                %>
+                                                <% if (hasOffer) { %>
+                                                    <span class="regular-price">₹<%= variant.regularPrice %></span>
+                                                    <span class="sale-price">₹<%= variant.salePrice %></span>
+                                                    <span class="savings-badge">Save ₹<%= variant.regularPrice - variant.salePrice %></span>
+                                                <% } else { %>
+                                                    <span class="sale-price">₹<%= product.minVariantPrice %></span>
+                                                <% } %>
                                             </div>
                                             <button class="btn btn-product" <%=product.totalQuantity===0 ? 'disabled'
                                                 : '' %>
@@ -440,8 +454,12 @@
                                  onerror="this.src='/images/placeholder.jpg'">
                             ${outOfStock ? 
                                 '<div class="product-badge out-of-stock-badge">Out of Stock</div>' :
-                                product.productOffer > 0 ? 
-                                    `<div class="product-badge">${product.productOffer}% OFF</div>` : ''
+                                (() => {
+                                    const productOffer = product.productOffer || 0;
+                                    const categoryOffer = product.category?.categoryOffer || 0;
+                                    const bestOffer = Math.max(productOffer, categoryOffer);
+                                    return bestOffer > 0 ? `<div class="offer-badge"><i class="fas fa-tag"></i>${bestOffer}% OFF</div>` : '';
+                                })()
                             }
                             
                             <button class="wishlist-btn ${isInWishlist ? 'in-wishlist' : ''}" 
@@ -458,11 +476,20 @@
                             <p class="product-description text-muted small mb-2">
                                 ${product.shortDescription || ''}
                             </p>
-                            <div class="product-price mb-3">
-                                ₹${product.minVariantPrice}
-                                ${product.maxVariantPrice > product.minVariantPrice ?
-                                    `<span class="text-muted text-decoration-line-through small ms-2">₹${product.maxVariantPrice}</span>` : ''
-                                }
+                            <div class="price-container">
+                                ${(() => {
+                                    const variant = product.variants && product.variants[0];
+                                    const hasOffer = variant && variant.salePrice < variant.regularPrice;
+                                    if (hasOffer) {
+                                        return `
+                                            <span class="regular-price">₹${variant.regularPrice}</span>
+                                            <span class="sale-price">₹${variant.salePrice}</span>
+                                            <span class="savings-badge">Save ₹${variant.regularPrice - variant.salePrice}</span>
+                                        `;
+                                    } else {
+                                        return `<span class="sale-price">₹${product.minVariantPrice}</span>`;
+                                    }
+                                })()}
                             </div>
                             <button class="btn btn-product" ${outOfStock ? 'disabled' : ''}
                                 data-product-id="${product._id}"
@@ -555,9 +582,12 @@
                              onerror="this.src='/images/placeholder.jpg'">
                         ${product.totalQuantity === 0 ?
                         '<div class="product-badge out-of-stock-badge">Out of Stock</div>' :
-                        product.productOffer > 0 ?
-                            `<div class="product-badge">${product.productOffer}% OFF</div>` :
-                            '<div class="product-badge">New</div>'
+                        (() => {
+                            const productOffer = product.productOffer || 0;
+                            const categoryOffer = product.category?.categoryOffer || 0;
+                            const bestOffer = Math.max(productOffer, categoryOffer);
+                            return bestOffer > 0 ? `<div class="offer-badge"><i class="fas fa-tag"></i>${bestOffer}% OFF</div>` : '<div class="product-badge">New</div>';
+                        })()
                     }
                     </div>
                     <div class="product-info">

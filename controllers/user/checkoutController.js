@@ -6,6 +6,65 @@ import Coupon from '../../models/couponSchema.js';
 import User from '../../models/userSchema.js';
 import Wallet from '../../models/walletSchema.js';
 
+async function processReferralReward(userId) {
+    try {
+        const user = await User.findById(userId);
+        
+        if (!user || !user.referredBy) {
+            return;
+        }
+
+        const orderCount = await Order.countDocuments({ userId });
+        
+        if (orderCount !== 1) {
+            return;
+        }
+
+        const referrer = await User.findById(user.referredBy);
+        
+        if (!referrer) {
+            return;
+        }
+
+        // Check if reward already given
+        const referralEntry = referrer.referrals.find(
+            ref => ref.userId.toString() === userId.toString()
+        );
+
+        if (referralEntry && referralEntry.rewardGiven) {
+            return;
+        }
+
+        
+        // Import wallet service
+        const walletService = await import('../../services/walletService.js');
+        
+        // Credit ₹100 to referrer's wallet
+        const rewardAmount = 100;
+        const walletResult = await walletService.credit(referrer._id, rewardAmount, {
+            source: 'REFERRAL_REWARD',
+            referenceModel: 'User',
+            referenceId: userId.toString(),
+            notes: `Referral reward for inviting ${user.name}`,
+            metadata: {
+                referredUserName: user.name,
+                referredUserEmail: user.email
+            }
+        });
+        
+        
+
+        // Update referral entry to mark reward as given
+        const updateResult = await User.findOneAndUpdate(
+            { _id: referrer._id, 'referrals.userId': userId },
+            { $set: { 'referrals.$.rewardGiven': true } },
+            { new: true }
+        );
+    } catch (error) {
+        console.error('Error stack:', error.stack);
+    }
+}
+
 const loadCheckout = async (req, res) => {
     try {
         const userId = req.session.user?._id || req.user?._id;
@@ -59,10 +118,6 @@ const loadCheckout = async (req, res) => {
                 itemTotal,
                 product: product
             });
-            if (variant.quantity < item.quantity) {
-
-                return res.json({ status: false, message: `Insufficient stock for ${product.productName}. Only ${variant.quantity} available.` })
-            }
         }
 
   
@@ -124,7 +179,6 @@ const placeOrder = async (req, res) => {
             });
         }
 
-        // Validate required fields
         if (!addressId || !paymentMethod) {
             return res.status(400).json({
                 success: false,
@@ -132,7 +186,6 @@ const placeOrder = async (req, res) => {
             });
         }
 
-        // Allow COD and WALLET payments here; Online is handled via Razorpay controller
         const normalizedPaymentMethod = paymentMethod && paymentMethod.toUpperCase();
         if (!['COD', 'WALLET'].includes(normalizedPaymentMethod)) {
             return res.status(400).json({
@@ -173,7 +226,6 @@ const placeOrder = async (req, res) => {
             });
         }
 
-        // Validate cart items and calculate totals
         let orderItems = [];
         let subtotal = 0;
         let stockErrors = [];
@@ -227,7 +279,6 @@ const placeOrder = async (req, res) => {
             });
         }
 
-        // Apply coupon if provided
         let discount = 0;
         let couponDetails = null;
 
@@ -239,39 +290,50 @@ const placeOrder = async (req, res) => {
             });
 
             if (coupon && subtotal >= coupon.minimumPrice) {
-                // Check if user already used this coupon (ONE TIME PER USER)
-                const userUsed = coupon.usersUsed.find(u => u.userId.toString() === userId.toString());
                 
-                if (!userUsed || userUsed.count === 0) {
-                    // Check if coupon usage limit reached (total users)
-                    const totalUsedCount = coupon.usersUsed.filter(u => u.count > 0).length;
+                let canUseCoupon = true;
+                if (coupon.usersUsed.length > 0 && coupon.usersUsed[0].count === 0) {
                     
-                    if (totalUsedCount < coupon.usageLimit) {
-                        // Calculate discount
-                        if (coupon.discountType === 'percentage') {
-                            discount = Math.round((subtotal * coupon.discountValue) / 100);
-                        } else {
-                            discount = coupon.discountValue;
+                    const assignedUser = coupon.usersUsed.find(u => u.userId.toString() === userId.toString());
+                    if (!assignedUser) {
+                        canUseCoupon = false;
+                    }
+                }
+
+                if (canUseCoupon) {
+                   
+                    const userUsed = coupon.usersUsed.find(u => u.userId.toString() === userId.toString());
+                    
+                    if (!userUsed || userUsed.count === 0) {
+                        
+                        const totalUsedCount = coupon.usersUsed.filter(u => u.count > 0).length;
+                        
+                        if (totalUsedCount < coupon.usageLimit) {
+                           
+                            if (coupon.discountType === 'percentage') {
+                                discount = Math.round((subtotal * coupon.discountValue) / 100);
+                            } else {
+                                discount = coupon.discountValue;
+                            }
+                            
+                            discount = Math.min(discount, subtotal);
+                            
+                            couponDetails = {
+                                code: couponCode.toUpperCase(),
+                                discount: discount
+                            };
                         }
-                        
-                        discount = Math.min(discount, subtotal);
-                        
-                        couponDetails = {
-                            code: couponCode.toUpperCase(),
-                            discount: discount
-                        };
                     }
                 }
             }
         }
 
-        // Calculate final amounts
+
         const discountedSubtotal = subtotal - discount;
         const tax = Math.round(discountedSubtotal * 0.18);
         const shippingFee = discountedSubtotal >= 500 ? 0 : 50;
         const finalAmount = discountedSubtotal + tax + shippingFee;
 
-        // Handle payment paths
         if (normalizedPaymentMethod === 'COD') {
             // Create order for COD
             console.log('=== Creating COD Order ===');
@@ -347,6 +409,9 @@ const placeOrder = async (req, res) => {
 
             // Clear cart
             await Cart.findOneAndUpdate({ userId }, { $set: { items: [] } });
+
+            // Process referral reward if this is user's first order
+            await processReferralReward(userId);
 
             return res.json({ success: true, message: 'Order placed successfully', orderId: order._id });
         }
@@ -445,6 +510,9 @@ const placeOrder = async (req, res) => {
 
             // Clear cart
             await Cart.findOneAndUpdate({ userId }, { $set: { items: [] } });
+
+            // Process referral reward if this is user's first order
+            await processReferralReward(userId);
 
             return res.json({ success: true, message: 'Order placed successfully', orderId: order._id });
         }
@@ -700,6 +768,18 @@ const applyCoupon = async (req, res) => {
             });
         }
 
+        // Check if this is a user-specific coupon (like welcome bonus)
+        if (coupon.usersUsed.length > 0 && coupon.usersUsed[0].count === 0) {
+            // This is a user-specific coupon (assigned but not used yet)
+            const assignedUser = coupon.usersUsed.find(u => u.userId.toString() === userId.toString());
+            if (!assignedUser) {
+                return res.status(400).json({
+                    success: false,
+                    message: 'This coupon is not available for your account'
+                });
+            }
+        }
+
         // Check if user already used this coupon (ONE TIME PER USER)
         const userUsed = coupon.usersUsed.find(u => u.userId.toString() === userId.toString());
         if (userUsed && userUsed.count > 0) {
@@ -709,8 +789,8 @@ const applyCoupon = async (req, res) => {
             });
         }
 
-        // Check if coupon usage limit reached (total users)
-        const totalUsedCount = coupon.usersUsed.length;
+        // Check if coupon usage limit reached (total users who have actually used it)
+        const totalUsedCount = coupon.usersUsed.filter(u => u.count > 0).length;
         if (totalUsedCount >= coupon.usageLimit) {
             return res.status(400).json({
                 success: false,

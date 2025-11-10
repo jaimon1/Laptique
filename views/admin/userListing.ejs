@@ -2,555 +2,340 @@
 
     <!-- Main Content -->
     <div class="col-md-10 p-0">
-        <div class="topbar">
-            <div class="d-flex justify-content-between align-items-center w-100">
-                <h4>User Management</h4>
-                <form action="/admin/users" method="GET" class="d-flex">
-                    <input type="text" name="search" class="form-control me-2" placeholder="Search Users..."
-                        style="width: 300px;" value="<%= search || '' %>">
-                    <button type="submit" class="btn btn-primary">
-                        <i class="fas fa-search"></i>
-                    </button>
-                </form>
+        <div class="topbar-modern">
+            <div class="topbar-content">
+                <div class="topbar-left">
+                    <div class="page-title-wrapper">
+                        <i class="fas fa-users-cog"></i>
+                        <div>
+                            <h4>User Management</h4>
+                            <p class="subtitle">Manage and monitor all registered users</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="topbar-right">
+                    <form action="/admin/users" method="GET" class="search-form-modern">
+                        <div class="search-input-wrapper">
+                            <i class="fas fa-search search-icon"></i>
+                            <input type="text" name="search" class="search-input" 
+                                placeholder="Search by name, email or phone..." 
+                                value="<%= search || '' %>">
+                            <% if (search) { %>
+                                <button type="button" class="clear-search" onclick="clearSearch()">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            <% } %>
+                        </div>
+                        <button type="submit" class="btn-search">
+                            <i class="fas fa-search"></i>
+                            <span>Search</span>
+                        </button>
+                    </form>
+                </div>
             </div>
         </div>
 
-        <div class="p-4">
+        <div class="content-wrapper">
             <!-- Stats Cards -->
-            <div class="row mb-4" id="statsCards">
-                <div class="col-md-4">
-                    <div class="stats-card-mini">
-                        <div class="stats-icon-mini bg-gradient-primary">
+            <div class="stats-grid" id="statsCards">
+                <div class="stats-card-pro">
+                    <div class="stats-card-header">
+                        <div class="stats-icon-pro bg-gradient-primary">
                             <i class="fas fa-users"></i>
                         </div>
-                        <div class="stats-content">
-                            <h3 id="totalUsersCount">
-                                <%= data.length %>
-                            </h3>
-                            <p>Users on this page</p>
+                        <div class="stats-badge">
+                            <i class="fas fa-chart-line"></i>
+                        </div>
+                    </div>
+                    <div class="stats-card-body">
+                        <h3 id="totalUsersCount" class="stats-number">
+                            <%= data.length %>
+                        </h3>
+                        <p class="stats-label">Total Users</p>
+                        <div class="stats-footer">
+                            <span class="stats-info">On this page</span>
                         </div>
                     </div>
                 </div>
-                <div class="col-md-4">
-                    <div class="stats-card-mini">
-                        <div class="stats-icon-mini bg-gradient-success">
+                
+                <div class="stats-card-pro">
+                    <div class="stats-card-header">
+                        <div class="stats-icon-pro bg-gradient-success">
                             <i class="fas fa-user-check"></i>
                         </div>
-                        <div class="stats-content">
-                            <h3 id="activeUsersCount">
-                                <%= data.filter(u=> !u.isBlocked).length %>
-                            </h3>
-                            <p>Active Users</p>
+                        <div class="stats-badge success">
+                            <i class="fas fa-check"></i>
+                        </div>
+                    </div>
+                    <div class="stats-card-body">
+                        <h3 id="activeUsersCount" class="stats-number">
+                            <%= data.filter(u=> !u.isBlocked).length %>
+                        </h3>
+                        <p class="stats-label">Active Users</p>
+                        <div class="stats-footer">
+                            <span class="stats-info">Currently active</span>
                         </div>
                     </div>
                 </div>
-                <div class="col-md-4">
-                    <div class="stats-card-mini">
-                        <div class="stats-icon-mini bg-gradient-danger">
+                
+                <div class="stats-card-pro">
+                    <div class="stats-card-header">
+                        <div class="stats-icon-pro bg-gradient-danger">
                             <i class="fas fa-user-slash"></i>
                         </div>
-                        <div class="stats-content">
-                            <h3 id="blockedUsersCount">
-                                <%= data.filter(u=> u.isBlocked).length %>
-                            </h3>
-                            <p>Blocked Users</p>
+                        <div class="stats-badge danger">
+                            <i class="fas fa-ban"></i>
+                        </div>
+                    </div>
+                    <div class="stats-card-body">
+                        <h3 id="blockedUsersCount" class="stats-number">
+                            <%= data.filter(u=> u.isBlocked).length %>
+                        </h3>
+                        <p class="stats-label">Blocked Users</p>
+                        <div class="stats-footer">
+                            <span class="stats-info">Restricted access</span>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <div class="modern-card">
-                <div class="card-header-modern">
-                    <h5><i class="fas fa-users me-2"></i>User Management</h5>
-                    <span class="badge bg-primary">Total: <%= data.length %> users</span>
+            <div class="professional-card">
+                <div class="card-header-pro">
+                    <div class="header-left">
+                        <h5><i class="fas fa-list me-2"></i>Users List</h5>
+                        <span class="header-subtitle">Showing <%= data.length %> users</span>
+                    </div>
+                    <div class="header-right">
+                        <span class="badge-pro bg-primary">
+                            <i class="fas fa-database me-1"></i>
+                            <%= data.length %> Records
+                        </span>
+                    </div>
                 </div>
-                <div class="table-container">
-                    <table class="modern-table">
+                <div class="table-container-pro">
+                    <table class="professional-table">
                         <thead>
                             <tr>
-                                <th>
+                                <th class="th-id">
                                     <div class="th-content">
-                                        <i class="fas fa-hashtag me-2"></i>ID
+                                        <i class="fas fa-hashtag"></i>
+                                        <span>ID</span>
                                     </div>
                                 </th>
-                                <th>
+                                <th class="th-user">
                                     <div class="th-content">
-                                        <i class="fas fa-user me-2"></i>User
+                                        <i class="fas fa-user"></i>
+                                        <span>User Details</span>
                                     </div>
                                 </th>
-                                <th>
+                                <th class="th-email">
                                     <div class="th-content">
-                                        <i class="fas fa-envelope me-2"></i>Email
+                                        <i class="fas fa-envelope"></i>
+                                        <span>Email Address</span>
                                     </div>
                                 </th>
-                                <th>
+                                <th class="th-phone">
                                     <div class="th-content">
-                                        <i class="fas fa-phone me-2"></i>Phone
+                                        <i class="fas fa-phone"></i>
+                                        <span>Phone Number</span>
                                     </div>
                                 </th>
-                                <th>
+                                <th class="th-status">
                                     <div class="th-content">
-                                        <i class="fas fa-shield-alt me-2"></i>Status
+                                        <i class="fas fa-shield-alt"></i>
+                                        <span>Status</span>
                                     </div>
                                 </th>
-                                <th>
+                                <th class="th-actions">
                                     <div class="th-content">
-                                        <i class="fas fa-cog me-2"></i>Actions
+                                        <i class="fas fa-cog"></i>
+                                        <span>Actions</span>
                                     </div>
                                 </th>
                             </tr>
                         </thead>
                         <tbody>
-                            <% for(let i=0;i < data.length; i++){ %>
-                                <tr class="user-row">
-                                    <td>
-                                        <div class="user-id">
-                                            <span class="id-badge">#<%= i+1 %></span>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <div class="user-info">
-                                            <div class="user-avatar">
-                                                <%= data[i].name.charAt(0).toUpperCase() %>
-                                            </div>
-                                            <div class="user-details">
-                                                <span class="user-name">
-                                                    <%= data[i].name %>
-                                                </span>
-                                            </div>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <div class="email-cell">
-                                            <i class="fas fa-envelope text-muted me-2"></i>
-                                            <span>
-                                                <%= data[i].email %>
-                                            </span>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <div class="phone-cell">
-                                            <i class="fas fa-phone text-muted me-2"></i>
-                                            <span>
-                                                <%= data[i].phone %>
-                                            </span>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <% if(data[i].isBlocked===false){ %>
-                                            <span class="status-badge status-active">
-                                                <i class="fas fa-check-circle me-1"></i>Active
-                                            </span>
-                                            <% } else { %>
-                                                <span class="status-badge status-blocked">
-                                                    <i class="fas fa-ban me-1"></i>Blocked
-                                                </span>
-                                                <% } %>
-                                    </td>
-                                    <td>
-                                        <div class="action-buttons">
-                                            <% if(data[i].isBlocked===false){ %>
-                                                <button class="btn-action btn-block"
-                                                    onclick="toggleUserStatus('<%=data[i]._id%>', true, this)"
-                                                    data-user-id="<%=data[i]._id%>" title="Block User">
-                                                    <i class="fas fa-ban"></i>
-                                                    <span>Block</span>
-                                                </button>
-                                                <% } else { %>
-                                                    <button class="btn-action btn-unblock"
-                                                        onclick="toggleUserStatus('<%=data[i]._id%>', false, this)"
-                                                        data-user-id="<%=data[i]._id%>" title="Unblock User">
-                                                        <i class="fas fa-check-circle"></i>
-                                                        <span>Unblock</span>
-                                                    </button>
-                                                    <% } %>
+                            <% if(data.length === 0) { %>
+                                <tr>
+                                    <td colspan="6" class="empty-state">
+                                        <div class="empty-content">
+                                            <i class="fas fa-users-slash"></i>
+                                            <h5>No Users Found</h5>
+                                            <p>There are no users matching your search criteria.</p>
                                         </div>
                                     </td>
                                 </tr>
+                            <% } else { %>
+                                <% for(let i=0;i < data.length; i++){ %>
+                                    <tr class="user-row-pro">
+                                        <td class="td-id">
+                                            <div class="id-wrapper">
+                                                <span class="id-badge-pro">#<%= i+1 %></span>
+                                            </div>
+                                        </td>
+                                        <td class="td-user">
+                                            <div class="user-info-pro">
+                                                <div class="user-avatar-pro">
+                                                    <%= data[i].name.charAt(0).toUpperCase() %>
+                                                </div>
+                                                <div class="user-details-pro">
+                                                    <span class="user-name-pro">
+                                                        <%= data[i].name %>
+                                                    </span>
+                                                    <span class="user-id-small">ID: <%= data[i]._id.toString().slice(-6) %></span>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="td-email">
+                                            <div class="email-wrapper">
+                                                <i class="fas fa-envelope"></i>
+                                                <span class="email-text"><%= data[i].email %></span>
+                                            </div>
+                                        </td>
+                                        <td class="td-phone">
+                                            <div class="phone-wrapper">
+                                                <i class="fas fa-phone"></i>
+                                                <span class="phone-text"><%= data[i].phone %></span>
+                                            </div>
+                                        </td>
+                                        <td class="td-status">
+                                            <% if(data[i].isBlocked===false){ %>
+                                                <span class="status-badge-pro status-active-pro">
+                                                    <span class="status-dot"></span>
+                                                    <span class="status-text">Active</span>
+                                                </span>
+                                            <% } else { %>
+                                                <span class="status-badge-pro status-blocked-pro">
+                                                    <span class="status-dot"></span>
+                                                    <span class="status-text">Blocked</span>
+                                                </span>
+                                            <% } %>
+                                        </td>
+                                        <td class="td-actions">
+                                            <div class="action-buttons-pro">
+                                                <% if(data[i].isBlocked===false){ %>
+                                                    <button class="btn-action-pro btn-block-pro"
+                                                        onclick="toggleUserStatus('<%=data[i]._id%>', true, this)"
+                                                        data-user-id="<%=data[i]._id%>" 
+                                                        title="Block this user">
+                                                        <i class="fas fa-ban"></i>
+                                                        <span>Block</span>
+                                                    </button>
+                                                <% } else { %>
+                                                    <button class="btn-action-pro btn-unblock-pro"
+                                                        onclick="toggleUserStatus('<%=data[i]._id%>', false, this)"
+                                                        data-user-id="<%=data[i]._id%>" 
+                                                        title="Unblock this user">
+                                                        <i class="fas fa-check-circle"></i>
+                                                        <span>Unblock</span>
+                                                    </button>
+                                                <% } %>
+                                            </div>
+                                        </td>
+                                    </tr>
                                 <% } %>
+                            <% } %>
                         </tbody>
                     </table>
                 </div>
 
-                <nav aria-label="Page navigation" id="paginationNav">
-                    <ul class="pagination justify-content-center mt-3">
-                        <!-- Previous Button -->
-                        <% if(currentPage> 1){ %>
-                            <li class="page-item">
-                                <a class="page-link" href="#" onclick="loadPage(<%= currentPage - 1 %>); return false;">
-                                    <i class="fas fa-chevron-left"></i>
-                                </a>
-                            </li>
-                            <% } else { %>
-                                <li class="page-item disabled">
-                                    <span class="page-link"><i class="fas fa-chevron-left"></i></span>
+                <div class="pagination-wrapper">
+                    <nav aria-label="Page navigation" id="paginationNav">
+                        <ul class="pagination-pro">
+                            <!-- Previous Button -->
+                            <% if(currentPage> 1){ %>
+                                <li class="page-item-pro">
+                                    <a class="page-link-pro page-prev" href="#" onclick="loadPage(<%= currentPage - 1 %>); return false;">
+                                        <i class="fas fa-chevron-left"></i>
+                                        <span>Previous</span>
+                                    </a>
                                 </li>
-                                <% } %>
+                            <% } else { %>
+                                <li class="page-item-pro disabled">
+                                    <span class="page-link-pro page-prev">
+                                        <i class="fas fa-chevron-left"></i>
+                                        <span>Previous</span>
+                                    </span>
+                                </li>
+                            <% } %>
 
-                                    <!-- First Page -->
-                                    <% if(totalPages> 0) { %>
-                                        <li class="page-item <%= currentPage === 1 ? 'active' : '' %>">
-                                            <a class="page-link" href="#" onclick="loadPage(1); return false;">1</a>
-                                        </li>
-                                        <% } %>
+                            <!-- First Page -->
+                            <% if(totalPages> 0) { %>
+                                <li class="page-item-pro <%= currentPage === 1 ? 'active' : '' %>">
+                                    <a class="page-link-pro" href="#" onclick="loadPage(1); return false;">1</a>
+                                </li>
+                            <% } %>
 
-                                            <!-- Left Ellipsis -->
-                                            <% if(currentPage> 3) { %>
-                                                <li class="page-item disabled">
-                                                    <span class="page-link">...</span>
-                                                </li>
-                                                <% } %>
+                            <!-- Left Ellipsis -->
+                            <% if(currentPage> 3) { %>
+                                <li class="page-item-pro disabled">
+                                    <span class="page-link-pro">...</span>
+                                </li>
+                            <% } %>
 
-                                                    <!-- Middle Pages -->
-                                                    <% let startPage=Math.max(2, currentPage - 1); let
-                                                        endPage=Math.min(totalPages - 1, currentPage + 1); for(let
-                                                        i=startPage; i <=endPage; i++) { %>
-                                                        <li class="page-item <%= currentPage === i ? 'active' : '' %>">
-                                                            <a class="page-link" href="#"
-                                                                onclick="loadPage(<%= i %>); return false;">
-                                                                <%= i %>
-                                                            </a>
-                                                        </li>
-                                                        <% } %>
+                            <!-- Middle Pages -->
+                            <% let startPage=Math.max(2, currentPage - 1); 
+                               let endPage=Math.min(totalPages - 1, currentPage + 1); 
+                               for(let i=startPage; i <=endPage; i++) { %>
+                                <li class="page-item-pro <%= currentPage === i ? 'active' : '' %>">
+                                    <a class="page-link-pro" href="#" onclick="loadPage(<%= i %>); return false;">
+                                        <%= i %>
+                                    </a>
+                                </li>
+                            <% } %>
 
-                                                            <!-- Right Ellipsis -->
-                                                            <% if(currentPage < totalPages - 2) { %>
-                                                                <li class="page-item disabled">
-                                                                    <span class="page-link">...</span>
-                                                                </li>
-                                                                <% } %>
+                            <!-- Right Ellipsis -->
+                            <% if(currentPage < totalPages - 2) { %>
+                                <li class="page-item-pro disabled">
+                                    <span class="page-link-pro">...</span>
+                                </li>
+                            <% } %>
 
-                                                                    <!-- Last Page -->
-                                                                    <% if(totalPages> 1) { %>
-                                                                        <li
-                                                                            class="page-item <%= currentPage === totalPages ? 'active' : '' %>">
-                                                                            <a class="page-link" href="#"
-                                                                                onclick="loadPage(<%= totalPages %>); return false;">
-                                                                                <%= totalPages %>
-                                                                            </a>
-                                                                        </li>
-                                                                        <% } %>
+                            <!-- Last Page -->
+                            <% if(totalPages> 1) { %>
+                                <li class="page-item-pro <%= currentPage === totalPages ? 'active' : '' %>">
+                                    <a class="page-link-pro" href="#" onclick="loadPage(<%= totalPages %>); return false;">
+                                        <%= totalPages %>
+                                    </a>
+                                </li>
+                            <% } %>
 
-                                                                            <!-- Next Button -->
-                                                                            <% if(currentPage < totalPages) { %>
-                                                                                <li class="page-item">
-                                                                                    <a class="page-link" href="#"
-                                                                                        onclick="loadPage(<%= currentPage + 1 %>); return false;">
-                                                                                        <i
-                                                                                            class="fas fa-chevron-right"></i>
-                                                                                    </a>
-                                                                                </li>
-                                                                                <% } else { %>
-                                                                                    <li class="page-item disabled">
-                                                                                        <span class="page-link"><i
-                                                                                                class="fas fa-chevron-right"></i></span>
-                                                                                    </li>
-                                                                                    <% } %>
-                    </ul>
-
+                            <!-- Next Button -->
+                            <% if(currentPage < totalPages) { %>
+                                <li class="page-item-pro">
+                                    <a class="page-link-pro page-next" href="#" onclick="loadPage(<%= currentPage + 1 %>); return false;">
+                                        <span>Next</span>
+                                        <i class="fas fa-chevron-right"></i>
+                                    </a>
+                                </li>
+                            <% } else { %>
+                                <li class="page-item-pro disabled">
+                                    <span class="page-link-pro page-next">
+                                        <span>Next</span>
+                                        <i class="fas fa-chevron-right"></i>
+                                    </span>
+                                </li>
+                            <% } %>
+                        </ul>
+                    </nav>
+                    
                     <!-- Page Info -->
-                    <div class="text-center mt-3">
-                        <small class="text-muted" id="pageInfo">
-                            Page <%= currentPage %> of <%= totalPages %>
-                                    <% if(data.length> 0) { %>
-                                        (Showing <%= data.length %> users)
-                                            <% } %>
-                        </small>
+                    <div class="page-info-pro" id="pageInfo">
+                        <i class="fas fa-info-circle"></i>
+                        <span>Page <strong><%= currentPage %></strong> of <strong><%= totalPages %></strong></span>
+                        <% if(data.length> 0) { %>
+                            <span class="separator">•</span>
+                            <span>Showing <strong><%= data.length %></strong> users</span>
+                        <% } %>
                     </div>
-                </nav>
+                </div>
             </div>
         </div>
     </div>
     </div>
     </div>
 
-    <style>
-        /* 🎨 MODERN USER LISTING STYLES */
 
-        /* Mini Stats Cards */
-        .stats-card-mini {
-            background: white;
-            border-radius: 16px;
-            padding: 24px;
-            display: flex;
-            align-items: center;
-            gap: 20px;
-            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
-            transition: all 0.3s;
-            border: 1px solid #f1f5f9;
-        }
-
-        .stats-card-mini:hover {
-            transform: translateY(-4px);
-            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
-        }
-
-        .stats-icon-mini {
-            width: 60px;
-            height: 60px;
-            border-radius: 14px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 24px;
-            color: white;
-            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
-        }
-
-        .bg-gradient-primary {
-            background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
-        }
-
-        .bg-gradient-success {
-            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-        }
-
-        .bg-gradient-danger {
-            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
-        }
-
-        .stats-content h3 {
-            font-size: 32px;
-            font-weight: 900;
-            color: #0f172a;
-            margin: 0;
-            letter-spacing: -1px;
-            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-
-        .stats-content p {
-            font-size: 13px;
-            color: #64748b;
-            margin: 0;
-            font-weight: 600;
-        }
-
-        /* Modern Card */
-        .modern-card {
-            background: white;
-            border-radius: 20px;
-            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
-            border: 1px solid #f1f5f9;
-            overflow: hidden;
-        }
-
-        .card-header-modern {
-            padding: 24px 28px;
-            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
-            border-bottom: 2px solid #e2e8f0;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-
-        .card-header-modern h5 {
-            margin: 0;
-            font-size: 20px;
-            font-weight: 800;
-            color: #0f172a;
-        }
-
-        .card-header-modern .badge {
-            padding: 8px 16px;
-            border-radius: 100px;
-            font-weight: 700;
-            font-size: 12px;
-        }
-
-        /* Modern Table */
-        .table-container {
-            overflow-x: auto;
-        }
-
-        .modern-table {
-            width: 100%;
-            border-collapse: separate;
-            border-spacing: 0;
-        }
-
-        .modern-table thead tr {
-            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
-        }
-
-        .modern-table thead th {
-            padding: 20px 24px;
-            border-bottom: 2px solid #e2e8f0;
-            font-weight: 800;
-            font-size: 11px;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            color: #475569;
-        }
-
-        .th-content {
-            display: flex;
-            align-items: center;
-        }
-
-        .modern-table tbody tr {
-            transition: all 0.3s;
-            border-bottom: 1px solid #f1f5f9;
-        }
-
-        .modern-table tbody tr:hover {
-            background: linear-gradient(90deg, #f8fafc 0%, #ffffff 100%);
-            transform: scale(1.005);
-        }
-
-        .modern-table tbody td {
-            padding: 20px 24px;
-            vertical-align: middle;
-        }
-
-        /* User Info Cell */
-        .user-info {
-            display: flex;
-            align-items: center;
-            gap: 14px;
-        }
-
-        .user-avatar {
-            width: 44px;
-            height: 44px;
-            border-radius: 12px;
-            background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
-            color: white;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-weight: 800;
-            font-size: 18px;
-            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
-        }
-
-        .user-name {
-            font-weight: 700;
-            color: #0f172a;
-            font-size: 15px;
-        }
-
-        /* ID Badge */
-        .id-badge {
-            background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%);
-            padding: 6px 14px;
-            border-radius: 8px;
-            font-weight: 800;
-            color: #475569;
-            font-size: 13px;
-        }
-
-        /* Email & Phone Cells */
-        .email-cell,
-        .phone-cell {
-            display: flex;
-            align-items: center;
-            color: #64748b;
-            font-size: 14px;
-        }
-
-        /* Status Badges */
-        .status-badge {
-            display: inline-flex;
-            align-items: center;
-            padding: 8px 16px;
-            border-radius: 100px;
-            font-size: 12px;
-            font-weight: 800;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
-
-        .status-active {
-            background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
-            color: #065f46;
-            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.2);
-        }
-
-        .status-blocked {
-            background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);
-            color: #991b1b;
-            box-shadow: 0 4px 12px rgba(239, 68, 68, 0.2);
-        }
-
-        /* Action Buttons */
-        .action-buttons {
-            display: flex;
-            gap: 8px;
-        }
-
-        .btn-action {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            padding: 10px 18px;
-            border-radius: 10px;
-            border: none;
-            font-weight: 700;
-            font-size: 13px;
-            cursor: pointer;
-            transition: all 0.3s;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-        }
-
-        .btn-block {
-            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
-            color: white;
-        }
-
-        .btn-block:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 16px rgba(239, 68, 68, 0.4);
-        }
-
-        .btn-unblock {
-            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-            color: white;
-        }
-
-        .btn-unblock:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 16px rgba(16, 185, 129, 0.4);
-        }
-
-        .btn-action:disabled {
-            opacity: 0.6;
-            cursor: not-allowed;
-        }
-
-        /* Loading State */
-        .spinner-border {
-            width: 3rem;
-            height: 3rem;
-        }
-
-        /* Responsive */
-        @media (max-width: 768px) {
-            .stats-card-mini {
-                padding: 20px;
-            }
-
-            .stats-icon-mini {
-                width: 50px;
-                height: 50px;
-                font-size: 20px;
-            }
-
-            .stats-content h3 {
-                font-size: 24px;
-            }
-
-            .modern-table thead th,
-            .modern-table tbody td {
-                padding: 16px;
-            }
-
-            .user-avatar {
-                width: 36px;
-                height: 36px;
-                font-size: 16px;
-            }
-        }
-    </style>
 
     <!-- Toast Notification -->
     <div class="position-fixed top-0 end-0 p-3" style="z-index: 9999">
@@ -804,6 +589,15 @@
                     text: 'Failed to update user status. Please try again.',
                     confirmButtonColor: '#ef4444'
                 });
+            }
+        }
+
+        // Clear search function
+        function clearSearch() {
+            const searchInput = document.querySelector('input[name="search"]');
+            if (searchInput) {
+                searchInput.value = '';
+                loadPage(1);
             }
         }
 

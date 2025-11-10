@@ -111,7 +111,7 @@ const branding = async (req, res) => {
             if (wishlist && wishlist.product) {
                 wishlistProductIds = wishlist.product.map(item => item.productId.toString());
             }
-            console.log('User wishlist product IDs:', wishlistProductIds);
+            
         }
 
         const isAjax = req.xhr ||

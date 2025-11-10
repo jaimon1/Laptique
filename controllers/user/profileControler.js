@@ -35,7 +35,6 @@ const loadEditProfile = async (req, res) => {
 
         let { _id } = req.session.user || req.user
         const userData = await User.findById(_id);
-        console.log(userData.profileImage);
         const dateOfBirth = userData.dateOfBirth ? new Date(userData.dateOfBirth) : null;
         
         res.render('editProfile',{ user: userData,dateOfBirth });
