@@ -1,113 +1,202 @@
 <%-include("../../views/parsuals/admin/header")%>
 
-<div class="col-md-10 p-0">
-    <div class="topbar">
-        <h4>Create New Coupon</h4>
-    </div>
-    
-    <div class="p-4">
-        <div class="card p-4">
-            <h5 class="mb-4"><i class="fas fa-ticket-alt me-2"></i>Coupon Information</h5>
-            
-            <form id="couponForm" action="/admin/coupons/add" method="POST">
-                <div class="row">
-                    <div class="col-md-6 mb-4">
-                        <label class="form-label">Coupon Code *</label>
-                        <input type="text" class="form-control" name="name" placeholder="WELCOME10" required />
-                        <small class="text-muted">Use uppercase letters and numbers</small>
-                    </div>
+    <div class="col-md-10 p-0">
+        <div class="topbar">
+            <h4>Create New Coupon</h4>
+        </div>
 
-                    <div class="col-md-6 mb-4">
-                        <label class="form-label">Expiry Date *</label>
-                        <input type="date" class="form-control" name="expireOn" required />
-                    </div>
+        <div class="p-4">
+            <div class="card p-4">
+                <h5 class="mb-4"><i class="fas fa-ticket-alt me-2"></i>Coupon Information</h5>
 
-                    <div class="col-md-6 mb-4">
-                        <label class="form-label">Discount Type *</label>
-                        <select class="form-select" name="discountType" required>
-                            <option value="">Select Type</option>
-                            <option value="percentage">Percentage</option>
-                            <option value="fixed">Fixed Amount</option>
-                        </select>
-                    </div>
+                <form id="couponForm">
+                    <div class="row">
+                        <div class="col-md-6 mb-4">
+                            <label class="form-label">Coupon Code *</label>
+                            <input type="text" class="form-control" name="name" placeholder="WELCOME10" required />
+                            <small class="text-muted">Use uppercase letters and numbers</small>
+                        </div>
 
-                    <div class="col-md-6 mb-4">
-                        <label class="form-label">Discount Value *</label>
-                        <input type="number" class="form-control" name="discountValue" placeholder="10" min="1" required />
-                        <small class="text-muted">Enter percentage or fixed amount</small>
-                    </div>
+                        <div class="col-md-6 mb-4">
+                            <label class="form-label">Expiry Date *</label>
+                            <input type="date" class="form-control" name="expireOn" required />
+                        </div>
 
-                    <div class="col-md-6 mb-4">
-                        <label class="form-label">Minimum Purchase Amount *</label>
-                        <input type="number" class="form-control" name="minimumPrice" placeholder="1000" min="1" required />
-                        <small class="text-muted">Minimum cart value to apply coupon</small>
-                    </div>
+                        <div class="col-md-6 mb-4">
+                            <label class="form-label">Discount Type *</label>
+                            <select class="form-select" name="discountType" required>
+                                <option value="">Select Type</option>
+                                <option value="percentage">Percentage</option>
+                                <option value="fixed">Fixed Amount</option>
+                            </select>
+                        </div>
 
-                    <div class="col-md-6 mb-4">
-                        <label class="form-label">Usage Limit</label>
-                        <input type="number" class="form-control" name="usageLimit" placeholder="100" min="1" />
-                        <small class="text-muted">Maximum number of times coupon can be used</small>
-                    </div>
+                        <div class="col-md-6 mb-4">
+                            <label class="form-label">Discount Value *</label>
+                            <input type="number" class="form-control" name="discountValue" placeholder="10" min="1"
+                                required />
+                            <small class="text-muted">Enter percentage or fixed amount</small>
+                        </div>
 
-                    <div class="col-12 mb-4">
-                        <label class="form-label">Description</label>
-                        <textarea class="form-control" name="description" rows="4" placeholder="Enter coupon description..."></textarea>
-                    </div>
+                        <div class="col-md-6 mb-4">
+                            <label class="form-label">Minimum Purchase Amount *</label>
+                            <input type="number" class="form-control" name="minimumPrice" placeholder="1000" min="1"
+                                required />
+                            <small class="text-muted">Minimum cart value to apply coupon</small>
+                        </div>
 
-                    <div class="col-12">
-                        <div class="d-flex gap-3">
-                            <button type="submit" class="btn btn-primary">
-                                <i class="fas fa-plus me-2"></i>Create Coupon
-                            </button>
-                            <a href="/admin/loadCoupon" class="btn btn-secondary">
-                                <i class="fas fa-arrow-left me-2"></i>Back to List
-                            </a>
+                        <div class="col-md-6 mb-4">
+                            <label class="form-label">Usage Limit</label>
+                            <input type="number" class="form-control" name="usageLimit" placeholder="100" min="1" />
+                            <small class="text-muted">Maximum number of times coupon can be used</small>
+                        </div>
+
+                        <div class="col-12 mb-4">
+                            <label class="form-label">Description</label>
+                            <textarea class="form-control" name="description" rows="4"
+                                placeholder="Enter coupon description..."></textarea>
+                        </div>
+
+                        <div class="col-12">
+                            <div class="d-flex gap-3">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-plus me-2"></i>Create Coupon
+                                </button>
+                                <a href="/admin/loadCoupon" class="btn btn-secondary">
+                                    <i class="fas fa-arrow-left me-2"></i>Back to List
+                                </a>
+                            </div>
                         </div>
                     </div>
-                </div>
-            </form>
+                </form>
 
-            <div id="errorBox" class="mt-3"></div>
+                <div id="errorBox" class="mt-3"></div>
+            </div>
         </div>
     </div>
-</div>
-</div>
-</div>
+    </div>
+    </div>
 
-<script>
-    document.getElementById("couponForm").addEventListener("submit", function (e) {
-        const form = e.target;
-        const expireDate = new Date(form.expireOn.value);
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
-        if (expireDate <= today) {
+    <script>
+        document.getElementById("couponForm").addEventListener("submit", async function (e) {
             e.preventDefault();
-            showError("Expiry date must be in the future.");
-            return;
-        }
 
-        const discountValue = parseFloat(form.discountValue.value);
-        const minimumPrice = parseFloat(form.minimumPrice.value);
-        
-        if (discountValue <= 0) {
-            e.preventDefault();
-            showError("Discount value must be greater than zero.");
-            return;
-        }
-        
-        if (minimumPrice <= 0) {
-            e.preventDefault();
-            showError("Minimum price must be greater than zero.");
-            return;
-        }
-    });
+            const form = e.target;
 
-    function showError(msg) {
-        const box = document.getElementById("errorBox");
-        box.innerHTML = `<div class="alert alert-danger"><i class="fas fa-exclamation-circle me-2"></i>${msg}</div>`;
-        window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-</script>
+            // Collect form data using element IDs/selectors instead of names
+            const couponData = {
+                name: form.querySelector('input[name="name"]').value.trim(),
+                expireOn: form.querySelector('input[name="expireOn"]').value,
+                discountType: form.querySelector('select[name="discountType"]').value,
+                discountValue: parseFloat(form.querySelector('input[name="discountValue"]').value),
+                minimumPrice: parseFloat(form.querySelector('input[name="minimumPrice"]').value),
+                usageLimit: form.querySelector('input[name="usageLimit"]').value ? parseInt(form.querySelector('input[name="usageLimit"]').value) : null,
+                description: form.querySelector('textarea[name="description"]').value.trim()
+            };
 
-<%-include("../../views/parsuals/admin/footer")%>
+            // Validation
+            const expireDate = new Date(couponData.expireOn);
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+
+            if (expireDate <= today) {
+                showError("Expiry date must be in the future.");
+                return;
+            }
+
+            if (!couponData.name) {
+                showError("Coupon code is required.");
+                return;
+            }
+
+            if (!couponData.discountType) {
+                showError("Please select a discount type.");
+                return;
+            }
+
+            if (couponData.discountValue <= 0) {
+                showError("Discount value must be greater than zero.");
+                return;
+            }
+
+            if (couponData.discountType === 'percentage' && couponData.discountValue > 100) {
+                showError("Percentage discount cannot exceed 100%.");
+                return;
+            }
+
+            if (couponData.minimumPrice <= 0) {
+                showError("Minimum price must be greater than zero.");
+                return;
+            }
+
+            // Show loading
+            Swal.fire({
+                title: 'Creating Coupon...',
+                text: 'Please wait',
+                allowOutsideClick: false,
+                didOpen: () => {
+                    Swal.showLoading();
+                }
+            });
+
+            try {
+                // Send AJAX request
+                const response = await fetch('/admin/createCoupon', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(couponData)
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Success!',
+                        text: result.message || 'Coupon created successfully',
+                        timer: 2000,
+                        showConfirmButton: false
+                    });
+
+                    // Reset form
+                    form.reset();
+                    document.getElementById("errorBox").innerHTML = '';
+
+                    // Redirect after 2 seconds
+                    setTimeout(() => {
+                        window.location.href = '/admin/loadCoupon';
+                    }, 2000);
+                } else {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Error!',
+                        text: result.message || 'Failed to create coupon',
+                        confirmButtonColor: '#ef4444'
+                    });
+                }
+            } catch (error) {
+                console.error('Error creating coupon:', error);
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error!',
+                    text: 'An error occurred while creating the coupon. Please try again.',
+                    confirmButtonColor: '#ef4444'
+                });
+            }
+        });
+
+        function showError(msg) {
+            const box = document.getElementById("errorBox");
+            box.innerHTML = `<div class="alert alert-danger alert-dismissible fade show">
+            <i class="fas fa-exclamation-circle me-2"></i>${msg}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>`;
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+    </script>
+
+    <%-include("../../views/parsuals/admin/footer")%>

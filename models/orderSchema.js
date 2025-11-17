@@ -1,7 +1,7 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
+import { v4 as uuidv4 } from 'uuid';
 
 const { Schema } = mongoose;
-const { v4: uuidv4 } = require('uuid');
 
 const orderSchema = new Schema({
     orderId: {
@@ -120,7 +120,7 @@ const orderSchema = new Schema({
     status: {
         type: String,
         required: true,
-        enum: ["Pending", "Processing", "Shipped", "Out for Delivery", "Delivered", "Cancelled", "Return Request", "Returned"]
+        enum: ["Pending", "Processing", "Shipped", "Out for Delivery", "Delivered", "Cancelled", "Failed", "Return Request", "Returned"]
     },
     createdOn: {
         type: Date,
@@ -175,4 +175,4 @@ const orderSchema = new Schema({
 });
 
 const Order = mongoose.model("Order", orderSchema);
-module.exports = Order;
+export default Order;

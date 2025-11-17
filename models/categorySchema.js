@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 const { Schema } = mongoose;
 const categorySchema = new Schema({
     name:{
@@ -25,4 +25,4 @@ const categorySchema = new Schema({
 
 const Category = mongoose.model('Category',categorySchema);
 
-module.exports = Category;
+export default Category;

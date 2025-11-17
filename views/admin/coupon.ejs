@@ -1,125 +1,333 @@
 <%-include("../../views/parsuals/admin/header")%>
+<link rel="stylesheet" href="/adminCss/coupon.css">
 
-    <!-- Main Content -->
-    <div class="col-md-10 p-0">
-        <div class="topbar">
-            <div class="d-flex justify-content-between align-items-center w-100">
-                <h4>Coupon Management</h4>
-                <div class="d-flex gap-3 align-items-center">
-                    <form action="/admin/loadCoupons" method="GET" class="d-flex">
-                        <input type="text" name="search" class="form-control me-2" placeholder="Search Coupons..." style="width: 300px;" value="<%= search || '' %>">
-                        <button type="submit" class="btn btn-primary">
-                            <i class="fas fa-search"></i>
-                        </button>
-                    </form>
-                    <a href="/admin/addCoupon" class="btn btn-primary">
-                        <i class="fas fa-plus me-2"></i>Add Coupon
-                    </a>
+<!-- Main Content -->
+<div class="col-md-10 p-0">
+    <!-- Modern Header -->
+    <div class="coupon-page-header">
+        <div class="header-content-wrapper">
+            <div class="header-left-section">
+                <div class="header-icon-box">
+                    <i class="fas fa-ticket-alt"></i>
+                </div>
+                <div>
+                    <h1>Coupon Management</h1>
+                    <p>Manage discount coupons and promotional codes</p>
                 </div>
             </div>
+            <div class="header-actions">
+                <a href="/admin/addCoupon" class="btn-create-coupon">
+                    <i class="fas fa-plus-circle"></i>
+                    <span>Create New Coupon</span>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="coupon-page-container">
+        <!-- Search Bar -->
+        <div class="search-section">
+            <form action="/admin/loadCoupon" method="GET" class="modern-search-form">
+                <div class="search-input-group">
+                    <i class="fas fa-search search-icon"></i>
+                    <input type="text" name="search" placeholder="Search coupons by code..." value="<%= search || '' %>" class="search-input">
+                    <button type="submit" class="search-submit-btn">
+                        <i class="fas fa-arrow-right"></i>
+                    </button>
+                </div>
+            </form>
         </div>
 
-        <div class="p-4">
-            <div class="card p-4">
-                <h5 class="mb-4"><i class="fas fa-tags me-2"></i>Coupon List</h5>
-            <div class="table-responsive">
-                <table class="table table-bordered align-middle">
-                    <thead class="table-light">
+        <!-- Modern Table Card -->
+        <div class="modern-table-card">
+            <div class="table-card-header">
+                <h3><i class="fas fa-list-ul"></i> All Coupons</h3>
+                <span class="coupon-count"><%= couponData.length %> Total</span>
+            </div>
+
+            <div class="modern-table-wrapper">
+                <table class="professional-table">
+                    <thead>
                         <tr>
-                            <th>Code</th>
-                            <th>Discount Type</th>
-                            <th>Discount Value</th>
-                            <th>Min Purchase</th>
-                            <th>Expiry Date</th>
-                            <th>Usage Limit</th>
-                            <th>Users Used</th>
-                            <th>Status</th>
-                            <th>Actions</th>
+                            <th><i class="fas fa-tag"></i> Code</th>
+                            <th><i class="fas fa-percentage"></i> Type</th>
+                            <th><i class="fas fa-gift"></i> Value</th>
+                            <th><i class="fas fa-shopping-cart"></i> Min Purchase</th>
+                            <th><i class="fas fa-calendar"></i> Expiry</th>
+                            <th><i class="fas fa-chart-line"></i> Usage</th>
+                            <th><i class="fas fa-users"></i> Users</th>
+                            <th><i class="fas fa-toggle-on"></i> Status</th>
+                            <th><i class="fas fa-cog"></i> Actions</th>
                         </tr>
                     </thead>
                     <tbody>
-                        <% for(let i = 0; i < couponData.length; i++) { const coupon = couponData[i] %>
+                        <% if(couponData.length === 0) { %>
                             <tr>
-                                <td><%= coupon.code %></td>
-                                <td><%= coupon.discountType.charAt(0).toUpperCase() + coupon.discountType.slice(1) %></td>
-                                <td>
-                                    <%= coupon.discountType === 'percentage' ? coupon.discountValue + '%' : '₹' + coupon.discountValue %>
-                                </td>
-                                <td>₹<%= coupon.minPurchase %></td>
-                                <td><%= new Date(coupon.expiryDate).toLocaleDateString() %></td>
-                                <td><%= coupon.usageLimit %></td>
-                                <td>
-                                    <button class="btn btn-sm btn-info" type="button" data-bs-toggle="collapse" data-bs-target="#users<%= i %>">
-                                        View Users (<%= coupon.usersUsed.length %>)
-                                    </button>
-                                    <div class="collapse mt-2" id="users<%= i %>">
-                                        <div class="border rounded p-2">
-                                            <% if(coupon.usersUsed.length > 0) { %>
-                                                <ul class="list-unstyled mb-0">
-                                                    <% coupon.usersUsed.forEach(user => { %>
-                                                        <li>User ID: <%= user.userId %> (Used: <%= user.count %> times)</li>
-                                                    <% }) %>
-                                                </ul>
-                                            <% } else { %>
-                                                <p>No users have used this coupon.</p>
-                                            <% } %>
-                                        </div>
+                                <td colspan="9" class="empty-table-state">
+                                    <div class="empty-content">
+                                        <i class="fas fa-inbox"></i>
+                                        <h4>No Coupons Found</h4>
+                                        <p>Create your first coupon to get started</p>
                                     </div>
                                 </td>
-                                <td>
-                                    <% if(new Date(coupon.expiryDate) < new Date()) { %>
-                                        <span class="badge bg-danger coupon-status">Expired</span>
-                                    <% } else { %>
-                                        <span class="badge bg-success coupon-status">Active</span>
-                                    <% } %>
-                                </td>
-                                <td>
-                                    <a href="/admin/editCoupon/<%= coupon._id %>" class="btn btn-sm btn-warning mb-1">Edit</a>
-                                    <a href="/admin/deleteCoupon?id=<%= coupon._id %>&page=<%= currentPage %>" 
-                                       class="btn btn-sm btn-danger mb-1"
-                                       onclick="return confirm('Are you sure you want to delete this coupon?');">Delete</a>
-                                </td>
                             </tr>
+                        <% } else { %>
+                            <% for(let i = 0; i < couponData.length; i++) { const coupon = couponData[i]; const isExpired = new Date(coupon.expireOn) < new Date(); %>
+                                <tr class="<%= isExpired ? 'expired-row' : '' %>">
+                                    <td>
+                                        <div class="coupon-code-cell">
+                                            <span class="code-badge"><%= coupon.name %></span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span class="type-label">
+                                            <i class="fas fa-<%= coupon.discountType === 'percentage' ? 'percent' : 'rupee-sign' %>"></i>
+                                            <%= coupon.discountType.charAt(0).toUpperCase() + coupon.discountType.slice(1) %>
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="value-highlight">
+                                            <%= coupon.discountType === 'percentage' ? coupon.discountValue + '%' : '₹' + coupon.discountValue %>
+                                        </span>
+                                    </td>
+                                    <td><span class="price-text">₹<%= coupon.minimumPrice %></span></td>
+                                    <td>
+                                        <span class="date-text <%= isExpired ? 'expired-date' : '' %>">
+                                            <%= new Date(coupon.expireOn).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) %>
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <div class="usage-cell">
+                                            <span class="usage-text"><%= coupon.usersUsed.length %> / <%= coupon.usageLimit %></span>
+                                            <div class="mini-progress">
+                                                <div class="mini-progress-fill" style="width: <%= (coupon.usersUsed.length / coupon.usageLimit * 100).toFixed(0) %>%"></div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <button class="btn-view-users-mini" type="button" data-bs-toggle="collapse" data-bs-target="#users<%= i %>">
+                                            <i class="fas fa-eye"></i> <%= coupon.usersUsed.length %>
+                                        </button>
+                                        <div class="collapse mt-2" id="users<%= i %>">
+                                            <div class="users-dropdown">
+                                                <% if(coupon.usersUsed.length > 0) { %>
+                                                    <% coupon.usersUsed.forEach(user => { %>
+                                                        <div class="user-row">
+                                                            <i class="fas fa-user-circle"></i>
+                                                            <span>ID: <%= user.userId %></span>
+                                                            <span class="use-count"><%= user.count %>x</span>
+                                                        </div>
+                                                    <% }) %>
+                                                <% } else { %>
+                                                    <p class="no-users">No users yet</p>
+                                                <% } %>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <% if(isExpired) { %>
+                                            <span class="status-pill expired">
+                                                <i class="fas fa-clock"></i> Expired
+                                            </span>
+                                        <% } else if(coupon.isActive) { %>
+                                            <span class="status-pill active">
+                                                <i class="fas fa-check-circle"></i> Active
+                                            </span>
+                                        <% } else { %>
+                                            <span class="status-pill inactive">
+                                                <i class="fas fa-pause-circle"></i> Inactive
+                                            </span>
+                                        <% } %>
+                                    </td>
+                                    <td>
+                                        <div class="action-buttons-group">
+                                            <a href="/admin/editCoupon/<%= coupon._id %>" class="action-btn edit-btn" title="Edit">
+                                                <i class="fas fa-edit"></i>
+                                            </a>
+                                            <% if(!isExpired) { %>
+                                                <button class="action-btn toggle-btn" onclick="toggleCouponStatus('<%= coupon._id %>', <%= !coupon.isActive %>)" title="<%= coupon.isActive ? 'Deactivate' : 'Activate' %>">
+                                                    <i class="fas fa-<%= coupon.isActive ? 'toggle-on' : 'toggle-off' %>"></i>
+                                                </button>
+                                            <% } %>
+                                            <button class="action-btn delete-btn" onclick="deleteCoupon('<%= coupon._id %>')" title="Delete">
+                                                <i class="fas fa-trash-alt"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            <% } %>
                         <% } %>
                     </tbody>
                 </table>
             </div>
-            <nav aria-label="Page navigation">
-                <ul class="pagination justify-content-center">
-                    <% if(currentPage > 1) { %>
-                        <li class="page-item">
-                            <a class="page-link" 
-                               href="/admin/loadCoupons/?page=<%= currentPage - 1 %><%= search ? '&search=' + search : '' %>">
-                                Previous
+
+            <!-- Modern Pagination -->
+            <% if(totalPages > 1) { %>
+                <div class="modern-pagination">
+                    <div class="pagination-info-text">
+                        Page <%= currentPage %> of <%= totalPages %>
+                    </div>
+                    <div class="pagination-controls">
+                        <% if(currentPage > 1) { %>
+                            <a href="/admin/loadCoupon?page=<%= currentPage - 1 %><%= search ? '&search=' + search : '' %>" class="pagination-btn">
+                                <i class="fas fa-chevron-left"></i>
                             </a>
-                        </li>
-                    <% } else { %>
-                        <li class="page-item disabled"><span class="page-link">Previous</span></li>
-                    <% } %>
-                    <% for(let i = 1; i <= totalPages; i++) { %>
-                        <li class="page-item">
-                            <a class="page-link <%= currentPage === i ? 'active' : '' %>"
-                               href="/admin/loadCoupons?page=<%= i %><%= search ? '&search=' + search : '' %>">
-                                <%= i %>
+                        <% } else { %>
+                            <button class="pagination-btn" disabled>
+                                <i class="fas fa-chevron-left"></i>
+                            </button>
+                        <% } %>
+
+                        <% for(let i = 1; i <= totalPages; i++) { %>
+                            <% if(i === 1 || i === totalPages || (i >= currentPage - 1 && i <= currentPage + 1)) { %>
+                                <a href="/admin/loadCoupon?page=<%= i %><%= search ? '&search=' + search : '' %>" 
+                                   class="pagination-btn <%= currentPage === i ? 'active' : '' %>">
+                                    <%= i %>
+                                </a>
+                            <% } else if(i === currentPage - 2 || i === currentPage + 2) { %>
+                                <span class="pagination-dots">...</span>
+                            <% } %>
+                        <% } %>
+
+                        <% if(currentPage < totalPages) { %>
+                            <a href="/admin/loadCoupon?page=<%= currentPage + 1 %><%= search ? '&search=' + search : '' %>" class="pagination-btn">
+                                <i class="fas fa-chevron-right"></i>
                             </a>
-                        </li>
-                    <% } %>
-                    <% if(currentPage < totalPages) { %>
-                        <li class="page-item">
-                            <a class="page-link" 
-                               href="/admin/loadCoupons/?page=<%= currentPage + 1 %><%= search ? '&search=' + search : '' %>">
-                                Next
-                            </a>
-                        </li>
-                    <% } else { %>
-                        <li class="page-item disabled"><span class="page-link">Next</span></li>
-                    <% } %>
-                </ul>
-            </nav>
-            </div>
+                        <% } else { %>
+                            <button class="pagination-btn" disabled>
+                                <i class="fas fa-chevron-right"></i>
+                            </button>
+                        <% } %>
+                    </div>
+                </div>
+            <% } %>
         </div>
     </div>
-    </div>
-    </div>
+</div>
 
-    <%-include("../../views/parsuals/admin/footer")%>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<script>
+    // Delete coupon with modern confirmation
+    async function deleteCoupon(couponId) {
+        try {
+            const result = await Swal.fire({
+                title: 'Delete Coupon?',
+                text: 'This action cannot be undone!',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#ef4444',
+                cancelButtonColor: '#94a3b8',
+                confirmButtonText: '<i class="fas fa-trash"></i> Yes, Delete',
+                cancelButtonText: 'Cancel',
+                reverseButtons: true,
+                customClass: {
+                    popup: 'modern-swal'
+                }
+            });
+
+            if (!result.isConfirmed) return;
+
+            Swal.fire({
+                title: 'Deleting...',
+                allowOutsideClick: false,
+                didOpen: () => {
+                    Swal.showLoading();
+                }
+            });
+
+            const response = await fetch(`/admin/deleteCoupon/${couponId}`, {
+                method: 'DELETE',
+                headers: { 'Content-Type': 'application/json' }
+            });
+
+            const data = await response.json();
+
+            if (data.success) {
+                await Swal.fire({
+                    icon: 'success',
+                    title: 'Deleted!',
+                    text: data.message || 'Coupon deleted successfully',
+                    timer: 2000,
+                    showConfirmButton: false
+                });
+                location.reload();
+            } else {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error!',
+                    text: data.message || 'Failed to delete coupon'
+                });
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            Swal.fire({
+                icon: 'error',
+                title: 'Error!',
+                text: 'Failed to delete coupon. Please try again.'
+            });
+        }
+    }
+
+    async function toggleCouponStatus(couponId, newStatus) {
+        try {
+            const result = await Swal.fire({
+                title: newStatus ? 'Activate Coupon?' : 'Deactivate Coupon?',
+                text: newStatus ? 'This coupon will be available for use.' : 'This coupon will not be available.',
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: newStatus ? '#10b981' : '#f59e0b',
+                cancelButtonColor: '#94a3b8',
+                confirmButtonText: newStatus ? '<i class="fas fa-check"></i> Activate' : '<i class="fas fa-pause"></i> Deactivate',
+                cancelButtonText: 'Cancel',
+                customClass: {
+                    popup: 'modern-swal'
+                }
+            });
+
+            if (!result.isConfirmed) return;
+
+            Swal.fire({
+                title: 'Updating...',
+                allowOutsideClick: false,
+                didOpen: () => {
+                    Swal.showLoading();
+                }
+            });
+
+            const response = await fetch(`/admin/toggleCouponStatus/${couponId}`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ isActive: newStatus })
+            });
+
+            const data = await response.json();
+
+            if (data.success) {
+                await Swal.fire({
+                    icon: 'success',
+                    title: 'Success!',
+                    text: data.message,
+                    timer: 2000,
+                    showConfirmButton: false
+                });
+                location.reload();
+            } else {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error!',
+                    text: data.message
+                });
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            Swal.fire({
+                icon: 'error',
+                title: 'Error!',
+                text: 'Failed to update coupon status.'
+            });
+        }
+    }
+</script>
+
+<%-include("../../views/parsuals/admin/footer")%>

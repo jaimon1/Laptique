@@ -1,22 +1,9 @@
-const crypto = require('crypto');
-const razorpay = require('../config/razorpay');
-const Wallet = require('../models/walletSchema');
-const Transaction = require('../models/transactionSchema');
+import crypto from 'crypto';
+import razorpay from '../config/razorpay.js';
+import Wallet from '../models/walletSchema.js';
+import Transaction from '../models/transactionSchema.js';
 
-/**
- * Wallet Service
- *
- * Responsibilities:
- *  - Ensure wallet exists for a user
- *  - Credit/Debit wallet with validation and error handling
- *  - Record immutable Transaction ledger entries for each movement
- *  - Maintain legacy wallet.transactions array for backward compatibility
- *  - Razorpay wallet top-up initiation and verification
- */
 
-/**
- * Ensure a wallet document exists for the user
- */
 async function ensureWallet(userId) {
   let wallet = await Wallet.findOne({ userId });
   if (!wallet) {
@@ -26,17 +13,12 @@ async function ensureWallet(userId) {
   return wallet;
 }
 
-/**
- * Get wallet with balance
- */
+
 async function getWallet(userId) {
   return ensureWallet(userId);
 }
 
-/**
- * Internal helper to append to legacy wallet.transactions array and create a Transaction ledger document.
- * This maintains backward compatibility and provides normalized reporting.
- */
+
 async function recordTransaction({ userId, wallet, amount, type, source, referenceModel = 'None', referenceId = null, notes = '', status = 'SUCCESS', currency = 'INR', metadata = {} }) {
   // Append subdocument to wallet.transactions for compatibility
   const isCredit = type === 'CREDIT' || type === 'REFUND' || type === 'TOPUP';
@@ -69,9 +51,7 @@ async function recordTransaction({ userId, wallet, amount, type, source, referen
   return tx;
 }
 
-/**
- * Credit wallet
- */
+
 async function credit(userId, amount, { source = 'ADJUSTMENT', referenceModel = 'None', referenceId = null, notes = '', metadata = {} } = {}) {
   if (!userId) throw new Error('userId is required');
   const value = Number(amount);
@@ -132,9 +112,7 @@ async function debit(userId, amount, { source = 'ORDER_PAYMENT', referenceModel 
   return { wallet, tx };
 }
 
-/**
- * List transactions with optional filters and pagination
- */
+
 async function getTransactions(userId, { type, source, from, to, page = 1, limit = 10 } = {}) {
   const query = { user: userId };
   if (type) query.type = type; // CREDIT | DEBIT | REFUND | TOPUP
@@ -155,10 +133,7 @@ async function getTransactions(userId, { type, source, from, to, page = 1, limit
   return { items, total, page: parseInt(page), pages: Math.ceil(total / limit) };
 }
 
-/**
- * Create Razorpay order for wallet top-up
- * amount in INR (not paise). Will be converted to paise for Razorpay.
- */
+
 async function createTopupOrder(userId, amount) {
   const value = Number(amount);
   if (!Number.isFinite(value) || value < 1) throw new Error('Top-up amount must be at least ₹1');
@@ -166,20 +141,23 @@ async function createTopupOrder(userId, amount) {
   const rpOrder = await razorpay.orders.create({
     amount: Math.round(value * 100),
     currency: 'INR',
-    receipt: `WALLET-${userId}-${Date.now()}`,
+    receipt: `WLT-${String(userId).slice(-6)}-${Date.now()}`,
     notes: { user_id: String(userId), purpose: 'WALLET_TOPUP' },
   });
 
   return rpOrder; // id, amount, currency, receipt
 }
 
-/**
- * Verify Razorpay top-up signature and credit wallet if valid
- */
+
 async function verifyTopupPayment({ userId, razorpay_order_id, razorpay_payment_id, razorpay_signature }) {
   if (!userId) throw new Error('Unauthorized');
-  if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
-    throw new Error('Missing payment verification fields');
+
+  if (!razorpay_order_id) throw new Error('Missing Razorpay order ID');
+  if (!razorpay_payment_id) throw new Error('Missing Razorpay payment ID');
+  if (!razorpay_signature) throw new Error('Missing Razorpay signature');
+
+  if (!process.env.RAZORPAY_KEY_SECRET) {
+    throw new Error('Payment gateway configuration error');
   }
 
   const text = `${razorpay_order_id}|${razorpay_payment_id}`;
@@ -188,19 +166,20 @@ async function verifyTopupPayment({ userId, razorpay_order_id, razorpay_payment_
     .update(text)
     .digest('hex');
 
+  console.log('Signature verification:', {
+    expected: expected.substring(0, 10) + '...',
+    received: razorpay_signature.substring(0, 10) + '...',
+    match: expected === razorpay_signature
+  });
+
   if (expected !== razorpay_signature) {
-    throw new Error('Invalid payment signature');
+    throw new Error('Invalid payment signature - payment verification failed');
   }
 
-  // Amount must be fetched via Razorpay API if needed; here we infer from order id is not possible without API call.
-  // Alternative: Client can send the displayed amount back; to prevent tampering, you can store a server-side map of rp order -> amount when creating order.
-  // For now, we recommend the controller maintain a cache (e.g., in DB or session). To keep this service stateless, accept amount from controller if needed.
   return { ok: true };
 }
 
-/**
- * Helper to finalize a top-up after verification by crediting the wallet with the known amount
- */
+
 async function finalizeTopup(userId, amount, { razorpayOrderId, razorpayPaymentId }) {
   const { wallet, tx } = await credit(userId, Number(amount), {
     source: 'WALLET_TOPUP_RAZORPAY',
@@ -212,7 +191,7 @@ async function finalizeTopup(userId, amount, { razorpayOrderId, razorpayPaymentI
   return { wallet, tx };
 }
 
-module.exports = {
+export {
   ensureWallet,
   getWallet,
   credit,

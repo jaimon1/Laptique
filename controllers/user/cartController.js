@@ -1,7 +1,7 @@
-const Cart = require('../../models/cartSchema');
-const Product = require('../../models/productSchema');
-const Category = require('../../models/categorySchema');
-const Wishlist = require('../../models/wishlistSchema');
+import Cart from '../../models/cartSchema.js';
+import Product from '../../models/productSchema.js';
+import Category from '../../models/categorySchema.js';
+import Wishlist from '../../models/wishlistSchema.js';
 
 // Load cart page
 const loadCart = async (req, res) => {
@@ -395,7 +395,7 @@ const getCartCount = async (req, res) => {
     }
 };
 
-module.exports = {
+export {
     loadCart,
     addToCart,
     updateCartQuantity,

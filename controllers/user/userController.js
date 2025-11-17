@@ -1,11 +1,14 @@
-const User = require('../../models/userSchema');
-const Product = require('../../models/productSchema');
-const nodemailer = require('nodemailer');
-const Brand = require('../../models/brandSchema');
-const Category = require('../../models/categorySchema');
-require('dotenv').config();
-const bcrypt = require('bcrypt');
-const crypto = require('crypto');
+import User from '../../models/userSchema.js';
+import Product from '../../models/productSchema.js';
+import nodemailer from 'nodemailer';
+import Brand from '../../models/brandSchema.js';
+import Category from '../../models/categorySchema.js';
+import Coupon from '../../models/couponSchema.js';
+import ReferralSettings from '../../models/referralSettingsSchema.js';
+import dotenv from 'dotenv';
+dotenv.config();
+import bcrypt from 'bcrypt';
+import crypto from 'crypto';
 
 const pageNotFound = async (req, res) => {
     try {
@@ -21,7 +24,7 @@ const loadHomepage = async (req, res) => {
             isBlocked: false,
         })
         const categoryData = await Category.find({
-            isListed : true,
+            isListed: true,
         })
         const search = req.query.search || '';
         const page = parseInt(req.query.page) || 1;
@@ -31,7 +34,7 @@ const loadHomepage = async (req, res) => {
             isBlocked: false,
         }).skip(skip).limit(limit).sort({ createdAt: -1 });
 
-        if(!existsProducts || existsProducts.length === 0 ){
+        if (!existsProducts || existsProducts.length === 0) {
             console.log("No More Product Available");
         }
 
@@ -47,7 +50,7 @@ const loadHomepage = async (req, res) => {
                 user: req.session.user || req.user,
                 totalPages: totalPages,
                 currentPage: page,
-                brandData:brandData,
+                brandData: brandData,
                 categoryData: categoryData,
                 productData: existsProducts,
                 search: search
@@ -56,7 +59,7 @@ const loadHomepage = async (req, res) => {
         } else {
             res.render('index', {
                 user: false,
-                brandData:brandData,
+                brandData: brandData,
                 categoryData: categoryData,
                 totalPages: totalPages,
                 currentPage: page,
@@ -72,7 +75,10 @@ const loadHomepage = async (req, res) => {
 const loadregisterPage = async (req, res) => {
     try {
         if (!req.session.user) {
-            res.render('Signup', { msg: null });
+            const referralCode = req.query.ref || '';
+            res.render('Signup', { msg: null, referralCode });
+        } else {
+            res.redirect('/');
         }
     } catch (error) {
         console.log('Error occured on register page');
@@ -115,16 +121,25 @@ async function sendMailVerification(email, otp, name) {
 const registration = async (req, res) => {
 
     try {
-        const { username, phone, email, password, confirmPassword } = req.body;
+        const { username, phone, email, password, confirmPassword, referralCode } = req.body;
 
         if (password !== confirmPassword) {
-            return res.render('Signup', { msg: "Password do not match" })
+            return res.render('Signup', { msg: "Password do not match", referralCode: referralCode || '' })
         }
 
         const emailAlreadyExists = await User.findOne({ email });
 
         if (emailAlreadyExists) {
-            return res.render('Signup', { msg: "Email Already Exists" });
+            return res.render('Signup', { msg: "Email Already Exists", referralCode: referralCode || '' });
+        }
+
+        // Validate referral code if provided
+        let referrer = null;
+        if (referralCode && referralCode.trim()) {
+            referrer = await User.findOne({ referralCode: referralCode.trim().toUpperCase() });
+            if (!referrer) {
+                return res.render('Signup', { msg: "Invalid referral code", referralCode: referralCode || '' });
+            }
         }
 
         let otp = genarateOtp();
@@ -134,7 +149,7 @@ const registration = async (req, res) => {
             res.json("email Error");
         }
         req.session.userOtp = otp;
-        req.session.userData = { username, phone, email, password };
+        req.session.userData = { username, phone, email, password, referrerId: referrer?._id };
 
         res.render('otpVerify');
         console.log(`otp Sent Successfully ${otp}`);
@@ -149,6 +164,12 @@ async function secretPassword(password) {
     const hashedPassword = await bcrypt.hash(password, 10);
     return hashedPassword;
 }
+function generateReferralCode(name) {
+    const prefix = name.substring(0, 3).toUpperCase();
+    const random = Math.random().toString(36).substring(2, 8).toUpperCase();
+    return `${prefix}${random}`;
+}
+
 const verifyOtp = async function (req, res) {
     try {
         const { otp } = req.body;
@@ -157,21 +178,97 @@ const verifyOtp = async function (req, res) {
         if (req.session.userOtp == otp) {
             const user = req.session.userData;
             const hashedPassword = await secretPassword(user.password);
+
+            // Generate unique referral code
+            let referralCode = generateReferralCode(user.username);
+            let isUnique = false;
+            while (!isUnique) {
+                const existing = await User.findOne({ referralCode });
+                if (!existing) {
+                    isUnique = true;
+                } else {
+                    referralCode = generateReferralCode(user.username);
+                }
+            }
+
             const newUser = new User({
                 name: user.username,
                 password: hashedPassword,
                 email: user.email,
-                phone: user.phone
+                phone: user.phone,
+                referralCode: referralCode,
+                referredBy: user.referrerId || null
             });
             await newUser.save();
-            req.session.user = newUser;
-            res.status(200).json({ success: true, message: "OTP Verifyied", redirectUrl: "/" });
+
+            // If user was referred, update referrer's referrals array AND create welcome coupon
+            if (user.referrerId) {
+                await User.findByIdAndUpdate(user.referrerId, {
+                    $push: {
+                        referrals: {
+                            userId: newUser._id,
+                            registeredOn: new Date(),
+                            rewardGiven: false
+                        }
+                    }
+                });
+
+                // Create welcome bonus coupon for referred user ONLY
+                try {
+                    const settings = await ReferralSettings.getSettings();
+                    const couponCode = `WELCOME${Math.random().toString(36).substring(2, 10).toUpperCase()}`;
+                    const expiryDate = new Date();
+                    expiryDate.setDate(expiryDate.getDate() + 30); // 30 days validity
+
+                    const welcomeCoupon = new Coupon({
+                        name: couponCode,
+                        description: `Welcome bonus for joining via referral`,
+                        createdOn: new Date(),
+                        expireOn: expiryDate,
+                        discountType: 'fixed',
+                        discountValue: settings.bonusCouponAmount, // Use admin-configured amount
+                        minimumPrice: settings.minimumPurchaseAmount,
+                        isActive: true,
+                        usageLimit: 1,
+                        usersUsed: [{
+                            userId: newUser._id,
+                            count: 0 // Not used yet, but assigned to this user only
+                        }]
+                    });
+
+                    await welcomeCoupon.save();
+                    
+                } catch (couponError) {
+                    console.error(' Error creating welcome coupon:', couponError);
+                    // Don't block registration if coupon creation fails
+                }
+            }
+
+            // Regenerate session after registration to prevent session fixation
+            req.session.regenerate((err) => {
+                if (err) {
+                    console.error('Session regeneration error:', err);
+                    return res.status(500).json({ success: false, msg: "Registration completed but login failed" });
+                }
+
+                // Set user in the new session
+                req.session.user = newUser;
+
+                // Save session explicitly
+                req.session.save((err) => {
+                    if (err) {
+                        console.error('Session save error:', err);
+                        return res.status(500).json({ success: false, msg: "Registration completed but login failed" });
+                    }
+                    res.status(200).json({ success: true, message: "OTP Verifyied", redirectUrl: "/" });
+                });
+            });
         } else {
             res.status(400).json({ success: false, msg: "Invalid OTP" });
         }
     } catch (error) {
         console.log(`Error Veryfying OTP ${error}`);
-        res.status(500).json({ success: false, mag: "An Error Occured"});
+        res.status(500).json({ success: false, mag: "An Error Occured" });
     }
 }
 
@@ -236,8 +333,25 @@ const loginRegister = async (req, res) => {
             return res.render('login', { msg: "Password Not Match", success: null });
         }
 
-        req.session.user = findUser;
-        res.redirect('/');
+        // Regenerate session to prevent session fixation attacks
+        req.session.regenerate((err) => {
+            if (err) {
+                console.error('Session regeneration error:', err);
+                return res.render('login', { msg: "Login failed. Please try again.", success: null });
+            }
+
+            // Set user in the new session
+            req.session.user = findUser;
+
+            // Save session explicitly before redirect
+            req.session.save((err) => {
+                if (err) {
+                    console.error('Session save error:', err);
+                    return res.render('login', { msg: "Login failed. Please try again.", success: null });
+                }
+                res.redirect('/');
+            });
+        });
     } catch (error) {
         console.error('Login Error', error);
         res.redirect('/page-not-found');
@@ -245,19 +359,36 @@ const loginRegister = async (req, res) => {
 }
 const logout = (req, res, next) => {
     try {
+        console.log('User logout initiated');
+        console.log('User session before destroy:', req.session.user);
+
+        // Logout from passport (for Google OAuth)
         req.logout(function (err) {
             if (err) {
-                return next(err);
+                console.log('Passport logout error:', err);
             }
-            req.session.destroy(function (err) {
-                return next(err);
-            })
-            res.clearCookie('connect.sid');
-            res.redirect('/login');
-        })
-    } catch (error) {
 
-        console.log(error)
+            // Destroy only the user session
+            req.session.destroy((err) => {
+                if (err) {
+                    console.log('User session destroy error:', err);
+                    return next(err);
+                }
+
+                console.log('User session destroyed successfully');
+
+                // Clear ONLY the user cookie (not admin cookie)
+                res.clearCookie('user.sid', {
+                    path: '/'
+                });
+
+                console.log('User cookie cleared');
+                res.redirect('/login');
+            });
+        });
+    } catch (error) {
+        console.log('User logout error:', error);
+        res.redirect('/login');
     }
 }
 
@@ -282,7 +413,7 @@ async function sendForgotPasswordOtp(email, otp, name) {
                 pass: process.env.EMAIL_PASSWORD
             }
         });
-        
+
         const info = await transporter.sendMail({
             from: process.env.EMAIL_ADDRESS,
             to: email,
@@ -330,23 +461,23 @@ const forgotPassword = async (req, res) => {
     try {
         const { email } = req.body;
         const user = await User.findOne({ email: email, isAdmin: 0 });
-        
-    if (!user) {
-            return res.render('forgotPassword', { 
-                msg: "No account found with this email address", 
-                success: null 
+
+        if (!user) {
+            return res.render('forgotPassword', {
+                msg: "No account found with this email address",
+                success: null
             });
         }
 
         if (user.isBlocked) {
-            return res.render('forgotPassword', { 
-                msg: "Your account has been blocked. Please contact support.", 
-                success: null 
+            return res.render('forgotPassword', {
+                msg: "Your account has been blocked. Please contact support.",
+                success: null
             });
         }
 
 
-    const otp = genarateOtp();
+        const otp = genarateOtp();
 
 
         req.session.forgotPasswordOtp = otp;
@@ -355,22 +486,22 @@ const forgotPassword = async (req, res) => {
 
 
         const emailSent = await sendForgotPasswordOtp(email, otp, user.name);
-        
+
         if (emailSent) {
             console.log(`Forgot Password OTP sent: ${otp}`); // For development
             res.render('forgotPasswordOtp');
         } else {
-            res.render('forgotPassword', { 
-                msg: "Failed to send OTP. Please try again later.", 
-                success: null 
+            res.render('forgotPassword', {
+                msg: "Failed to send OTP. Please try again later.",
+                success: null
             });
         }
 
     } catch (error) {
         console.log('Error in forgot password:', error);
-        res.render('forgotPassword', { 
-            msg: "An error occurred. Please try again later.", 
-            success: null 
+        res.render('forgotPassword', {
+            msg: "An error occurred. Please try again later.",
+            success: null
         });
     }
 }
@@ -378,38 +509,38 @@ const forgotPassword = async (req, res) => {
 const verifyForgotPasswordOtp = async (req, res) => {
     try {
         const { otp } = req.body;
-        
-    if (!req.session.forgotPasswordOtp || !req.session.forgotPasswordEmail) {
-            return res.status(400).json({ 
-                success: false, 
-                msg: "Session expired. Please start the process again." 
+
+        if (!req.session.forgotPasswordOtp || !req.session.forgotPasswordEmail) {
+            return res.status(400).json({
+                success: false,
+                msg: "Session expired. Please start the process again."
             });
         }
         if (Date.now() > req.session.forgotPasswordOtpExpiry) {
-            return res.status(400).json({ 
-                success: false, 
-                msg: "OTP has expired. Please request a new one." 
+            return res.status(400).json({
+                success: false,
+                msg: "OTP has expired. Please request a new one."
             });
         }
-    if (req.session.forgotPasswordOtp == otp) {
+        if (req.session.forgotPasswordOtp == otp) {
             req.session.forgotPasswordVerified = true;
-            res.status(200).json({ 
-                success: true, 
-                message: "OTP verified successfully", 
-                redirectUrl: "/reset-password-with-otp" 
+            res.status(200).json({
+                success: true,
+                message: "OTP verified successfully",
+                redirectUrl: "/reset-password-with-otp"
             });
         } else {
-            res.status(400).json({ 
-                success: false, 
-                msg: "Invalid OTP. Please try again." 
+            res.status(400).json({
+                success: false,
+                msg: "Invalid OTP. Please try again."
             });
         }
 
     } catch (error) {
         console.log('Error verifying forgot password OTP:', error);
-        res.status(500).json({ 
-            success: false, 
-            msg: "An error occurred. Please try again." 
+        res.status(500).json({
+            success: false,
+            msg: "An error occurred. Please try again."
         });
     }
 }
@@ -417,9 +548,9 @@ const verifyForgotPasswordOtp = async (req, res) => {
 const resendForgotPasswordOtp = async (req, res) => {
     try {
         if (!req.session.forgotPasswordEmail) {
-            return res.status(400).json({ 
-                success: false, 
-                msg: "Session expired. Please start the process again." 
+            return res.status(400).json({
+                success: false,
+                msg: "Session expired. Please start the process again."
             });
         }
 
@@ -427,9 +558,9 @@ const resendForgotPasswordOtp = async (req, res) => {
         const user = await User.findOne({ email: email, isAdmin: 0 });
 
         if (!user) {
-            return res.status(400).json({ 
-                success: false, 
-                msg: "User not found." 
+            return res.status(400).json({
+                success: false,
+                msg: "User not found."
             });
         }
         const otp = genarateOtp();
@@ -441,22 +572,22 @@ const resendForgotPasswordOtp = async (req, res) => {
 
         if (emailSent) {
             console.log(`Forgot Password OTP resent: ${otp}`); // For development
-            res.status(200).json({ 
-                success: true, 
-                msg: "OTP resent successfully" 
+            res.status(200).json({
+                success: true,
+                msg: "OTP resent successfully"
             });
         } else {
-            res.status(400).json({ 
-                success: false, 
-                msg: "Failed to resend OTP. Please try again." 
+            res.status(400).json({
+                success: false,
+                msg: "Failed to resend OTP. Please try again."
             });
         }
 
     } catch (error) {
         console.log('Error resending forgot password OTP:', error);
-        res.status(500).json({ 
-            success: false, 
-            msg: "An error occurred. Please try again." 
+        res.status(500).json({
+            success: false,
+            msg: "An error occurred. Please try again."
         });
     }
 }
@@ -468,9 +599,9 @@ const loadResetPasswordWithOtp = async (req, res) => {
             return res.redirect('/forgot-password');
         }
 
-        res.render('resetPassword', { 
-            msg: null, 
-            success: null 
+        res.render('resetPassword', {
+            msg: null,
+            success: null
         });
 
     } catch (error) {
@@ -485,33 +616,33 @@ const resetPasswordWithOtp = async (req, res) => {
 
         // Check if user has verified OTP
         if (!req.session.forgotPasswordVerified || !req.session.forgotPasswordEmail) {
-            return res.render('resetPassword', { 
-                msg: "Session expired. Please start the process again.", 
-                success: null 
+            return res.render('resetPassword', {
+                msg: "Session expired. Please start the process again.",
+                success: null
             });
         }
         if (password !== confirmPassword) {
-            return res.render('resetPassword', { 
-                msg: "Passwords do not match", 
-                success: null 
+            return res.render('resetPassword', {
+                msg: "Passwords do not match",
+                success: null
             });
         }
         if (password.length < 8) {
-            return res.render('resetPassword', { 
-                msg: "Password must be at least 8 characters long", 
-                success: null 
+            return res.render('resetPassword', {
+                msg: "Password must be at least 8 characters long",
+                success: null
             });
         }
 
-        const user = await User.findOne({ 
-            email: req.session.forgotPasswordEmail, 
-            isAdmin: 0 
+        const user = await User.findOne({
+            email: req.session.forgotPasswordEmail,
+            isAdmin: 0
         });
 
         if (!user) {
-            return res.render('resetPassword', { 
-                msg: "User not found.", 
-                success: null 
+            return res.render('resetPassword', {
+                msg: "User not found.",
+                success: null
             });
         }
 
@@ -525,21 +656,21 @@ const resetPasswordWithOtp = async (req, res) => {
         delete req.session.forgotPasswordOtpExpiry;
         delete req.session.forgotPasswordVerified;
 
-        res.render('login', { 
+        res.render('login', {
             msg: null,
             success: "Password has been reset successfully. Please login with your new password."
         });
 
     } catch (error) {
         console.log('Error resetting password:', error);
-        res.render('resetPassword', { 
-            msg: "An error occurred. Please try again later.", 
-            success: null 
+        res.render('resetPassword', {
+            msg: "An error occurred. Please try again later.",
+            success: null
         });
     }
 }
 
-module.exports = {
+export {
     loadHomepage,
     pageNotFound,
     loadregisterPage,

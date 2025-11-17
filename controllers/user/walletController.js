@@ -1,4 +1,4 @@
-const walletService = require('../../services/walletService');
+import * as walletService from '../../services/walletService.js';
 
 // Render wallet page with balance and recent transactions
 async function getWalletPage(req, res) {
@@ -8,7 +8,7 @@ async function getWalletPage(req, res) {
     if (!userId) return res.redirect('/login');
 
     const wallet = await walletService.getWallet(userId);
-    const { items: transactions } = await walletService.getTransactions(userId, { page: 1, limit: 10 });
+    const { items: transactions } = await walletService.getTransactions(userId, { page: 1, limit: 5 });
 
     return res.render('wallet', {
       user,
@@ -36,6 +36,23 @@ async function getWalletHistory(req, res) {
     const wallet = await walletService.getWallet(userId);
     const result = await walletService.getTransactions(userId, { type, source, from, to, page, limit });
 
+    // Check if AJAX request
+    const isAjax = req.xhr || 
+                   (req.headers.accept && req.headers.accept.indexOf('json') > -1) || 
+                   req.headers['x-requested-with'] === 'XMLHttpRequest';
+
+    if (isAjax) {
+      return res.json({
+        success: true,
+        transactions: result.items,
+        currentPage: result.page,
+        totalPages: result.pages,
+        total: result.total,
+        hasNextPage: result.page < result.pages,
+        hasPrevPage: result.page > 1
+      });
+    }
+
     return res.render('walletHistory', {
       user,
       wallet,
@@ -51,6 +68,15 @@ async function getWalletHistory(req, res) {
     });
   } catch (err) {
     console.error('Error loading wallet history:', err);
+    
+    const isAjax = req.xhr || 
+                   (req.headers.accept && req.headers.accept.indexOf('json') > -1) || 
+                   req.headers['x-requested-with'] === 'XMLHttpRequest';
+    
+    if (isAjax) {
+      return res.status(500).json({ success: false, message: 'Failed to load wallet history' });
+    }
+    
     return res.status(500).render('pageNotFound');
   }
 }
@@ -90,22 +116,54 @@ async function postTopupInit(req, res) {
 async function postTopupVerify(req, res) {
   try {
     const userId = (req.session.user?._id || req.user?._id);
-    if (!userId) return res.status(401).json({ success: false, message: 'Unauthorized' });
+    if (!userId) {
+      console.error('Wallet top-up verify: User not authenticated');
+      return res.status(401).json({ success: false, message: 'Unauthorized' });
+    }
 
     const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body;
 
-    const validation = await walletService.verifyTopupPayment({ userId, razorpay_order_id, razorpay_payment_id, razorpay_signature });
-    if (!validation.ok) {
-      return res.status(400).json({ success: false, message: 'Invalid payment' });
-    }
+    console.log('Wallet top-up verification started:', {
+      userId,
+      razorpay_order_id,
+      razorpay_payment_id,
+      hasSignature: !!razorpay_signature
+    });
 
+    // Validate payment signature
+    try {
+      const validation = await walletService.verifyTopupPayment({ 
+        userId, 
+        razorpay_order_id, 
+        razorpay_payment_id, 
+        razorpay_signature 
+      });
+      
+      if (!validation.ok) {
+        console.error('Wallet top-up: Payment signature validation failed');
+        return res.status(400).json({ success: false, message: 'Payment verification failed' });
+      }
+    } catch (verifyError) {
+      console.error('Wallet top-up: Signature verification error:', verifyError.message);
+      return res.status(400).json({ success: false, message: 'Payment verification failed: ' + verifyError.message });
+    }
+    
     // Retrieve expected amount from session
     const sessionTopup = req.session.walletTopup;
+    console.log('Session topup data:', sessionTopup);
+    
     if (!sessionTopup || sessionTopup.orderId !== razorpay_order_id) {
+      console.error('Wallet top-up: Session mismatch or expired', {
+        hasSession: !!sessionTopup,
+        sessionOrderId: sessionTopup?.orderId,
+        razorpayOrderId: razorpay_order_id
+      });
       return res.status(400).json({ success: false, message: 'Session expired or invalid order' });
     }
-
+    
     const amountInINR = Number(sessionTopup.amount);
+    console.log('Finalizing top-up with amount:', amountInINR);
+    
     const { wallet } = await walletService.finalizeTopup(userId, amountInINR, {
       razorpayOrderId: razorpay_order_id,
       razorpayPaymentId: razorpay_payment_id,
@@ -114,14 +172,18 @@ async function postTopupVerify(req, res) {
     // Clear session to prevent replay
     delete req.session.walletTopup;
 
-    return res.json({ success: true, balance: wallet.balance });
+    console.log('Wallet top-up successful. New balance:', wallet.balance);
+    return res.json({ success: true, balance: wallet.balance, message: 'Wallet topped up successfully!' });
   } catch (err) {
     console.error('Error verifying wallet top-up:', err);
-    return res.status(500).json({ success: false, message: 'Top-up verification failed' });
+    return res.status(500).json({ 
+      success: false, 
+      message: 'Top-up verification failed: ' + (err.message || 'Unknown error')
+    });
   }
 }
 
-module.exports = {
+export {
   getWalletPage,
   getWalletHistory,
   postTopupInit,

@@ -1,6 +1,5 @@
-const { name } = require('ejs');
-const Category = require('../../models/categorySchema');
-const Product = require('../../models/productSchema');
+import Category from '../../models/categorySchema.js';
+import Product from '../../models/productSchema.js';
 
 const categoryInfo = async (req, res) => {
     try {
@@ -85,22 +84,20 @@ const addCategory = async (req, res) => {
 const listCategory = async (req, res) => {
     try {
         const id = req.query.id;
-        const page = req.query.page
-        await Category.updateOne({ _id: id }, { $set: { isListed: false } })
-        res.redirect(`/admin/category?page=${page}`);
+        const page = req.query.page || 1;
+        await Category.updateOne({ _id: id }, { $set: { isListed: false } });
+        res.redirect(`/admin/category?page=${page}&status=success&action=unlisted`);
     } catch (error) {
         res.redirect('/admin/pageError');
     }
 }
 
 const unlistCategory = async (req, res) => {
-
     try {
-        const page = req.query.page
+        const page = req.query.page || 1;
         const id = req.query.id;
         await Category.updateOne({ _id: id }, { $set: { isListed: true } });
-        res.redirect(`/admin/category?page=${page}`);
-
+        res.redirect(`/admin/category?page=${page}&status=success&action=listed`);
     } catch (error) {
         console.log(error)
         res.redirect('/admin/pageError');
@@ -110,76 +107,149 @@ const unlistCategory = async (req, res) => {
 const deleteCategory = async (req, res) => {
     try {
         const id = req.query.id;
-        const page = req.query.page
+        const page = req.query.page || 1;
         await Category.deleteOne({ _id: id });
-        res.redirect(`/admin/category?page=${page}`);
-
+        res.redirect(`/admin/category?page=${page}&status=success&action=deleted`);
     } catch (error) {
         res.redirect('/admin/pageError');
     }
 }
 const addCategoryOffer = async (req, res) => {
     try {
-        const categoryId = req.body.categoryId;
-        const percentage = parseInt(req.body.percentage);
+        const { categoryId, percentage } = req.body;
+        
+        if (!categoryId || percentage === undefined) {
+            return res.status(400).json({ status: false, message: 'Category ID and percentage are required' });
+        }
+        
+        const offerPercentage = parseInt(percentage);
+        if (offerPercentage < 1 || offerPercentage > 90) {
+            return res.status(400).json({ status: false, message: 'Offer percentage must be between 1 and 90' });
+        }
 
-        let category = await Category.findOne({ _id: categoryId });
+        const category = await Category.findById(categoryId);
         if (!category) {
-            return res.status(404).json({ status: false, message: "Category Not Exists" });
+            return res.status(404).json({ status: false, message: "Category not found" });
         }
+        
+        // Update category offer
+        category.categoryOffer = offerPercentage;
+        await category.save();
+        
+        // Update all products in this category
         const products = await Product.find({ category: categoryId });
-        if (!products || !Array.isArray(products)) {
-            return res.status(404).json({ status: false, message: "No products found in this category." });
-        }
-        const productHas = products.some((product) => product.productOffer > percentage);
-        if (productHas) {
-            return res.json({ status: false, message: "in the category Products Already has Product Offer" })
-        }
-        await Category.updateOne({ _id: categoryId }, { $set: { categoryOffer: percentage } });
-
+        
         for (const product of products) {
-            product.productOffer = 0,
-                product.salePrice = product.regularPrice,
-                await product.save();
+            // Calculate best offer (product offer vs category offer)
+            const bestOffer = Math.max(product.productOffer || 0, offerPercentage);
+            
+            // Update sale prices for all variants
+            product.variants.forEach(variant => {
+                const discount = (variant.regularPrice * bestOffer) / 100;
+                variant.salePrice = Math.round(variant.regularPrice - discount);
+            });
+            
+            await product.save();
         }
-
-        res.status(200).json({ status: true });
-
-
+        
+        res.json({ 
+            status: true, 
+            message: `Category offer of ${offerPercentage}% applied to ${products.length} products` 
+        });
     } catch (error) {
-        console.log(error)
-        return res.status(500).json({ status: false, message: "Internal Server Error" });
+        console.error('Error adding category offer:', error);
+        res.status(500).json({ status: false, message: 'Internal server error' });
     }
 }
 
 const removeCategoryOffer = async (req, res) => {
     try {
-        const categoryId = req.body.categoryId;
+        const { categoryId } = req.body;
+        
         const category = await Category.findById(categoryId);
         if (!category) {
-            res.status(400).json({ status: false, message: "Catogory Not Exists" });
+            return res.status(404).json({ status: false, message: 'Category not found' });
         }
-        const percentage = category.categoryOffer;
-        const products = await Product.find({ category: categoryId });
-        if (products.length > 0) {
-            for (const product of products) {
-                product.salePrice += Math.floor(product.regularPrice * (percentage / 100));
-                product.productOffer = 0;
-                await product.save();
-            }
-        }
-
+        
+        // Remove category offer
         category.categoryOffer = 0;
         await category.save();
-        res.status(200).json({ status: true });
-
-
+        
+        // Update all products in this category
+        const products = await Product.find({ category: categoryId });
+        
+        for (const product of products) {
+            // Recalculate with product offer only
+            const productOffer = product.productOffer || 0;
+            
+            product.variants.forEach(variant => {
+                if (productOffer > 0) {
+                    const discount = (variant.regularPrice * productOffer) / 100;
+                    variant.salePrice = Math.round(variant.regularPrice - discount);
+                } else {
+                    variant.salePrice = variant.regularPrice;
+                }
+            });
+            
+            await product.save();
+        }
+        
+        res.json({ 
+            status: true, 
+            message: `Category offer removed from ${products.length} products` 
+        });
     } catch (error) {
-        res.status(500).json({ status: false, message: "Internal server error" });
+        console.error('Error removing category offer:', error);
+        res.status(500).json({ status: false, message: 'Internal server error' });
     }
 }
 
-module.exports = {
+const getCategoriesForOffers = async (req, res) => {
+    try {
+        const search = req.query.search || '';
+        const page = parseInt(req.query.page) || 1;
+        const limit = parseInt(req.query.limit) || 10;
+        const skip = (page - 1) * limit;
+
+        const query = search ? {
+            name: { $regex: search, $options: 'i' }
+        } : {};
+
+        const totalCategories = await Category.countDocuments(query);
+        const totalPages = Math.ceil(totalCategories / limit);
+
+        const categories = await Category.find(query)
+            .sort({ createdAt: -1 })
+            .skip(skip)
+            .limit(limit);
+        
+        // Get product count for each category
+        const categoriesWithCount = await Promise.all(categories.map(async (category) => {
+            const productCount = await Product.countDocuments({ category: category._id });
+            return {
+                ...category.toObject(),
+                productCount
+            };
+        }));
+
+        res.json({ 
+            success: true, 
+            categories: categoriesWithCount,
+            pagination: {
+                currentPage: page,
+                totalPages,
+                totalCategories,
+                hasNextPage: page < totalPages,
+                hasPrevPage: page > 1
+            }
+        });
+    } catch (error) {
+        console.error('Error fetching categories for offers:', error);
+        res.status(500).json({ success: false, message: 'Failed to fetch categories' });
+    }
+};
+
+export {
     categoryInfo,
     addCategory,
     loadCategory,
@@ -188,4 +258,5 @@ module.exports = {
     deleteCategory,
     addCategoryOffer,
     removeCategoryOffer,
+    getCategoriesForOffers
 }
